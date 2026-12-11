@@ -28,15 +28,6 @@
         /// </summary>
         private void InitializeComponent()
         {
-            lblSystemName = new Label();
-            pnlSidebar = new Panel();
-            button6 = new Button();
-            btnPayments = new Button();
-            btnDoctors = new Button();
-            btnRecords = new Button();
-            btnAppointments = new Button();
-            btnDashboard = new Button();
-            btnPatients = new Button();
             pnlHeader = new Panel();
             lblPageTitle = new Label();
             pnlPatientsCard = new Panel();
@@ -62,7 +53,7 @@
             pnlUpcoming = new Panel();
             dgvAppointments = new DataGridView();
             lblUpcoming = new Label();
-            pnlSidebar.SuspendLayout();
+            sidebarControl1 = new Controls.SidebarControl();
             pnlHeader.SuspendLayout();
             pnlPatientsCard.SuspendLayout();
             pnlDoctorsCard.SuspendLayout();
@@ -73,149 +64,6 @@
             pnlUpcoming.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvAppointments).BeginInit();
             SuspendLayout();
-            // 
-            // lblSystemName
-            // 
-            lblSystemName.BackColor = Color.DarkSlateGray;
-            lblSystemName.Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblSystemName.ForeColor = Color.White;
-            lblSystemName.Location = new Point(-24, 0);
-            lblSystemName.Name = "lblSystemName";
-            lblSystemName.Size = new Size(244, 60);
-            lblSystemName.TabIndex = 1;
-            lblSystemName.Text = "MEDICAL CARE  ";
-            lblSystemName.TextAlign = ContentAlignment.MiddleCenter;
-            lblSystemName.Click += this.lblSystemName_Click;
-            // 
-            // pnlSidebar
-            // 
-            pnlSidebar.BackColor = Color.DarkSlateGray;
-            pnlSidebar.Controls.Add(button6);
-            pnlSidebar.Controls.Add(lblSystemName);
-            pnlSidebar.Controls.Add(btnPayments);
-            pnlSidebar.Controls.Add(btnDoctors);
-            pnlSidebar.Controls.Add(btnRecords);
-            pnlSidebar.Controls.Add(btnAppointments);
-            pnlSidebar.Controls.Add(btnDashboard);
-            pnlSidebar.Controls.Add(btnPatients);
-            pnlSidebar.Dock = DockStyle.Left;
-            pnlSidebar.Location = new Point(0, 0);
-            pnlSidebar.Name = "pnlSidebar";
-            pnlSidebar.Size = new Size(220, 812);
-            pnlSidebar.TabIndex = 2;
-            pnlSidebar.Paint += panel1_Paint;
-            // 
-            // button6
-            // 
-            button6.BackColor = Color.DarkSlateGray;
-            button6.FlatAppearance.BorderSize = 0;
-            button6.FlatStyle = FlatStyle.Flat;
-            button6.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button6.ForeColor = Color.White;
-            button6.Location = new Point(10, 369);
-            button6.Name = "button6";
-            button6.Size = new Size(210, 48);
-            button6.TabIndex = 9;
-            button6.Text = "Reports";
-            button6.TextAlign = ContentAlignment.MiddleLeft;
-            button6.UseVisualStyleBackColor = false;
-            button6.Click += button6_Click;
-            // 
-            // btnPayments
-            // 
-            btnPayments.BackColor = Color.DarkSlateGray;
-            btnPayments.FlatAppearance.BorderSize = 0;
-            btnPayments.FlatStyle = FlatStyle.Flat;
-            btnPayments.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnPayments.ForeColor = Color.White;
-            btnPayments.Location = new Point(7, 315);
-            btnPayments.Name = "btnPayments";
-            btnPayments.Size = new Size(210, 48);
-            btnPayments.TabIndex = 7;
-            btnPayments.Text = "Payments";
-            btnPayments.TextAlign = ContentAlignment.MiddleLeft;
-            btnPayments.UseVisualStyleBackColor = false;
-            btnPayments.Click += this.btnPayments_Click;
-            // 
-            // btnDoctors
-            // 
-            btnDoctors.BackColor = Color.DarkSlateGray;
-            btnDoctors.FlatAppearance.BorderSize = 0;
-            btnDoctors.FlatStyle = FlatStyle.Flat;
-            btnDoctors.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnDoctors.ForeColor = Color.White;
-            btnDoctors.Location = new Point(7, 171);
-            btnDoctors.Name = "btnDoctors";
-            btnDoctors.Size = new Size(210, 48);
-            btnDoctors.TabIndex = 8;
-            btnDoctors.Text = "Doctors";
-            btnDoctors.TextAlign = ContentAlignment.MiddleLeft;
-            btnDoctors.UseVisualStyleBackColor = false;
-            btnDoctors.Click += this.btnDoctors_Click;
-            // 
-            // btnRecords
-            // 
-            btnRecords.BackColor = Color.DarkSlateGray;
-            btnRecords.FlatAppearance.BorderSize = 0;
-            btnRecords.FlatStyle = FlatStyle.Flat;
-            btnRecords.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnRecords.ForeColor = Color.White;
-            btnRecords.Location = new Point(0, 270);
-            btnRecords.Name = "btnRecords";
-            btnRecords.Size = new Size(210, 48);
-            btnRecords.TabIndex = 4;
-            btnRecords.Text = " Medical Records";
-            btnRecords.TextAlign = ContentAlignment.MiddleLeft;
-            btnRecords.UseVisualStyleBackColor = false;
-            btnRecords.Click += btnRecords_Click;
-            // 
-            // btnAppointments
-            // 
-            btnAppointments.BackColor = Color.DarkSlateGray;
-            btnAppointments.FlatAppearance.BorderSize = 0;
-            btnAppointments.FlatStyle = FlatStyle.Flat;
-            btnAppointments.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnAppointments.ForeColor = Color.White;
-            btnAppointments.Location = new Point(7, 216);
-            btnAppointments.Name = "btnAppointments";
-            btnAppointments.Size = new Size(210, 48);
-            btnAppointments.TabIndex = 5;
-            btnAppointments.Text = "Appointments";
-            btnAppointments.TextAlign = ContentAlignment.MiddleLeft;
-            btnAppointments.UseVisualStyleBackColor = false;
-            btnAppointments.Click += btnAppointments_Click;
-            // 
-            // btnDashboard
-            // 
-            btnDashboard.BackColor = Color.SteelBlue;
-            btnDashboard.FlatAppearance.BorderSize = 0;
-            btnDashboard.FlatStyle = FlatStyle.Flat;
-            btnDashboard.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnDashboard.ForeColor = Color.White;
-            btnDashboard.Location = new Point(7, 63);
-            btnDashboard.Name = "btnDashboard";
-            btnDashboard.Size = new Size(210, 48);
-            btnDashboard.TabIndex = 3;
-            btnDashboard.Text = "Dashboard";
-            btnDashboard.TextAlign = ContentAlignment.MiddleLeft;
-            btnDashboard.UseVisualStyleBackColor = false;
-            btnDashboard.Click += this.btnDashboard_Click;
-            // 
-            // btnPatients
-            // 
-            btnPatients.BackColor = Color.DarkSlateGray;
-            btnPatients.FlatAppearance.BorderSize = 0;
-            btnPatients.FlatStyle = FlatStyle.Flat;
-            btnPatients.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            btnPatients.ForeColor = Color.White;
-            btnPatients.Location = new Point(7, 117);
-            btnPatients.Name = "btnPatients";
-            btnPatients.Size = new Size(210, 48);
-            btnPatients.TabIndex = 6;
-            btnPatients.Text = "Patients";
-            btnPatients.TextAlign = ContentAlignment.MiddleLeft;
-            btnPatients.UseVisualStyleBackColor = false;
-            btnPatients.Click += this.btnPatients_Click;
             // 
             // pnlHeader
             // 
@@ -496,12 +344,23 @@
             lblUpcoming.TabIndex = 10;
             lblUpcoming.Text = "Upcoming Appointments";
             // 
-            // btnReports
+            // sidebarControl1
+            // 
+            sidebarControl1.BackColor = Color.DarkSlateGray;
+            sidebarControl1.Font = new Font("Segoe UI", 10F);
+            sidebarControl1.ForeColor = Color.White;
+            sidebarControl1.Location = new Point(7, 0);
+            sidebarControl1.Name = "sidebarControl1";
+            sidebarControl1.Size = new Size(220, 975);
+            sidebarControl1.TabIndex = 11;
+            // 
+            // DashboardForm
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.WhiteSmoke;
             ClientSize = new Size(1085, 812);
+            Controls.Add(sidebarControl1);
             Controls.Add(pnlUpcoming);
             Controls.Add(pnlQuickActions);
             Controls.Add(pnlVisitsCard);
@@ -509,13 +368,11 @@
             Controls.Add(pnlAppointmentsCard);
             Controls.Add(pnlPatientsCard);
             Controls.Add(pnlHeader);
-            Controls.Add(pnlSidebar);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             Name = "DashboardForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Dashboard";
             Load += DashboardForm_Load;
-            pnlSidebar.ResumeLayout(false);
             pnlHeader.ResumeLayout(false);
             pnlHeader.PerformLayout();
             pnlPatientsCard.ResumeLayout(false);
@@ -537,15 +394,6 @@
         }
 
         #endregion
-        private Label lblSystemName;
-        private Panel pnlSidebar;
-        private Button btnDashboard;
-        private Button btnRecords;
-        private Button btnAppointments;
-        private Button btnPatients;
-        private Button btnPayments;
-        private Button btnDoctors;
-        private Button button6;
         private Panel pnlHeader;
         private Label lblPageTitle;
         private Panel pnlPatientsCard;
@@ -571,5 +419,6 @@
         private Panel pnlUpcoming;
         private DataGridView dgvAppointments;
         private Label lblUpcoming;
+        private Controls.SidebarControl sidebarControl1;
     }
 }

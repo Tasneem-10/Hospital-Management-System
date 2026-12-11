@@ -28,7 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            sidebarControl1 = new AutomatedPatientDoctorSystem.Controls.SidebarControl();
+            sidebarControl1 = new Controls.SidebarControl();
             lblTitle = new Label();
             btnAddDoctor = new Button();
             txtSearchDoctor = new TextBox();
@@ -53,9 +53,9 @@
             sidebarControl1.Font = new Font("Segoe UI", 10F);
             sidebarControl1.ForeColor = Color.White;
             sidebarControl1.Location = new Point(0, 0);
-            sidebarControl1.Margin = new Padding(2, 2, 2, 2);
+            sidebarControl1.Margin = new Padding(2);
             sidebarControl1.Name = "sidebarControl1";
-            sidebarControl1.Size = new Size(194, 653);
+            sidebarControl1.Size = new Size(242, 816);
             sidebarControl1.TabIndex = 0;
             sidebarControl1.Load += sidebarControl1_Load;
             // 
@@ -64,9 +64,10 @@
             lblTitle.AutoSize = true;
             lblTitle.Font = new Font("Segoe UI", 19.8000011F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblTitle.ForeColor = Color.DarkSlateGray;
-            lblTitle.Location = new Point(199, 9);
+            lblTitle.Location = new Point(249, 11);
+            lblTitle.Margin = new Padding(4, 0, 4, 0);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(366, 46);
+            lblTitle.Size = new Size(433, 54);
             lblTitle.TabIndex = 1;
             lblTitle.Text = "Doctors Management";
             lblTitle.Click += label1_Click;
@@ -77,9 +78,10 @@
             btnAddDoctor.FlatStyle = FlatStyle.Flat;
             btnAddDoctor.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnAddDoctor.ForeColor = Color.White;
-            btnAddDoctor.Location = new Point(199, 71);
+            btnAddDoctor.Location = new Point(249, 89);
+            btnAddDoctor.Margin = new Padding(4, 4, 4, 4);
             btnAddDoctor.Name = "btnAddDoctor";
-            btnAddDoctor.Size = new Size(140, 40);
+            btnAddDoctor.Size = new Size(175, 50);
             btnAddDoctor.TabIndex = 2;
             btnAddDoctor.Text = "+ Add Doctor";
             btnAddDoctor.UseVisualStyleBackColor = false;
@@ -89,9 +91,10 @@
             txtSearchDoctor.BackColor = Color.White;
             txtSearchDoctor.BorderStyle = BorderStyle.FixedSingle;
             txtSearchDoctor.ForeColor = Color.DarkSlateGray;
-            txtSearchDoctor.Location = new Point(618, 88);
+            txtSearchDoctor.Location = new Point(772, 110);
+            txtSearchDoctor.Margin = new Padding(4, 4, 4, 4);
             txtSearchDoctor.Name = "txtSearchDoctor";
-            txtSearchDoctor.Size = new Size(300, 27);
+            txtSearchDoctor.Size = new Size(374, 31);
             txtSearchDoctor.TabIndex = 3;
             // 
             // lblSearch
@@ -99,9 +102,10 @@
             lblSearch.AutoSize = true;
             lblSearch.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblSearch.ForeColor = Color.DarkSlateGray;
-            lblSearch.Location = new Point(698, 62);
+            lblSearch.Location = new Point(872, 78);
+            lblSearch.Margin = new Padding(4, 0, 4, 0);
             lblSearch.Name = "lblSearch";
-            lblSearch.Size = new Size(130, 23);
+            lblSearch.Size = new Size(160, 30);
             lblSearch.TabIndex = 4;
             lblSearch.Text = "Search Doctors";
             // 
@@ -111,12 +115,13 @@
             dgvDoctors.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvDoctors.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvDoctors.Columns.AddRange(new DataGridViewColumn[] { DoctorID, DoctorName, Specialization, Phone, Email, Address });
-            dgvDoctors.Location = new Point(199, 206);
+            dgvDoctors.Location = new Point(249, 258);
+            dgvDoctors.Margin = new Padding(4, 4, 4, 4);
             dgvDoctors.MultiSelect = false;
             dgvDoctors.Name = "dgvDoctors";
             dgvDoctors.RowHeadersWidth = 51;
             dgvDoctors.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvDoctors.Size = new Size(808, 387);
+            dgvDoctors.Size = new Size(1010, 484);
             dgvDoctors.TabIndex = 5;
             // 
             // DoctorID
@@ -161,9 +166,10 @@
             btnEditDoctor.FlatStyle = FlatStyle.Flat;
             btnEditDoctor.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnEditDoctor.ForeColor = Color.White;
-            btnEditDoctor.Location = new Point(199, 148);
+            btnEditDoctor.Location = new Point(249, 185);
+            btnEditDoctor.Margin = new Padding(4, 4, 4, 4);
             btnEditDoctor.Name = "btnEditDoctor";
-            btnEditDoctor.Size = new Size(140, 40);
+            btnEditDoctor.Size = new Size(175, 50);
             btnEditDoctor.TabIndex = 6;
             btnEditDoctor.Text = "Edit Doctor";
             btnEditDoctor.UseVisualStyleBackColor = false;
@@ -174,9 +180,10 @@
             btnDeleteDoctor.FlatStyle = FlatStyle.Flat;
             btnDeleteDoctor.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnDeleteDoctor.ForeColor = Color.White;
-            btnDeleteDoctor.Location = new Point(425, 148);
+            btnDeleteDoctor.Location = new Point(531, 185);
+            btnDeleteDoctor.Margin = new Padding(4, 4, 4, 4);
             btnDeleteDoctor.Name = "btnDeleteDoctor";
-            btnDeleteDoctor.Size = new Size(140, 40);
+            btnDeleteDoctor.Size = new Size(175, 50);
             btnDeleteDoctor.TabIndex = 7;
             btnDeleteDoctor.Text = "Delete Doctor";
             btnDeleteDoctor.UseVisualStyleBackColor = false;
@@ -187,18 +194,19 @@
             btnViewDoctor.FlatStyle = FlatStyle.Flat;
             btnViewDoctor.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnViewDoctor.ForeColor = Color.White;
-            btnViewDoctor.Location = new Point(425, 75);
+            btnViewDoctor.Location = new Point(531, 94);
+            btnViewDoctor.Margin = new Padding(4, 4, 4, 4);
             btnViewDoctor.Name = "btnViewDoctor";
-            btnViewDoctor.Size = new Size(140, 40);
+            btnViewDoctor.Size = new Size(175, 50);
             btnViewDoctor.TabIndex = 8;
             btnViewDoctor.Text = "View Doctor";
             btnViewDoctor.UseVisualStyleBackColor = false;
             // 
             // DoctorsForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1082, 653);
+            ClientSize = new Size(1352, 816);
             Controls.Add(btnViewDoctor);
             Controls.Add(btnDeleteDoctor);
             Controls.Add(btnEditDoctor);
@@ -209,9 +217,11 @@
             Controls.Add(lblTitle);
             Controls.Add(sidebarControl1);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            Margin = new Padding(4, 4, 4, 4);
             Name = "DoctorsForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Doctors Management";
+            Load += DoctorsForm_Load;
             ((System.ComponentModel.ISupportInitialize)dgvDoctors).EndInit();
             ResumeLayout(false);
             PerformLayout();
