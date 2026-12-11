@@ -1,6 +1,6 @@
 ﻿namespace AutomatedPatientDoctorSystem
 {
-    partial class btnReports
+    partial class DashboardForm
     {
         /// <summary>
         ///  Required designer variable.
@@ -85,6 +85,7 @@
             lblSystemName.TabIndex = 1;
             lblSystemName.Text = "MEDICAL CARE  ";
             lblSystemName.TextAlign = ContentAlignment.MiddleCenter;
+            lblSystemName.Click += this.lblSystemName_Click;
             // 
             // pnlSidebar
             // 
@@ -134,6 +135,7 @@
             btnPayments.Text = "Payments";
             btnPayments.TextAlign = ContentAlignment.MiddleLeft;
             btnPayments.UseVisualStyleBackColor = false;
+            btnPayments.Click += this.btnPayments_Click;
             // 
             // btnDoctors
             // 
@@ -149,6 +151,7 @@
             btnDoctors.Text = "Doctors";
             btnDoctors.TextAlign = ContentAlignment.MiddleLeft;
             btnDoctors.UseVisualStyleBackColor = false;
+            btnDoctors.Click += this.btnDoctors_Click;
             // 
             // btnRecords
             // 
@@ -196,6 +199,7 @@
             btnDashboard.Text = "Dashboard";
             btnDashboard.TextAlign = ContentAlignment.MiddleLeft;
             btnDashboard.UseVisualStyleBackColor = false;
+            btnDashboard.Click += this.btnDashboard_Click;
             // 
             // btnPatients
             // 
@@ -211,6 +215,7 @@
             btnPatients.Text = "Patients";
             btnPatients.TextAlign = ContentAlignment.MiddleLeft;
             btnPatients.UseVisualStyleBackColor = false;
+            btnPatients.Click += this.btnPatients_Click;
             // 
             // pnlHeader
             // 
@@ -506,7 +511,7 @@
             Controls.Add(pnlHeader);
             Controls.Add(pnlSidebar);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            Name = "btnReports";
+            Name = "DashboardForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Dashboard";
             Load += DashboardForm_Load;
