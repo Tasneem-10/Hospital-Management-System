@@ -1,0 +1,610 @@
+﻿using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+using AutomatedPatientDoctorSystem;
+using AutomatedPatientDoctorSystem.Controls;
+
+namespace AutomatedPatientDoctorSystem.Forms
+{
+    public partial class ReportsForm : Form
+    {
+        private readonly Color darkColor =
+            Color.FromArgb(38, 70, 70);
+
+        private readonly Color accentColor =
+            Color.SteelBlue;
+
+        private readonly Color backgroundColor =
+            Color.FromArgb(245, 247, 248);
+
+        private ComboBox cmbReportType = null!;
+        private DateTimePicker dtpFrom = null!;
+        private DateTimePicker dtpTo = null!;
+        private DataGridView dgvReport = null!;
+        private Label lblTotalRecords = null!;
+        private Label lblReportStatus = null!;
+
+        public ReportsForm()
+        {
+            InitializeComponent();
+            BuildInterface();
+        }
+
+        private void BuildInterface()
+        {
+            Controls.Clear();
+
+            Text = "Reports";
+            StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
+            MinimumSize = new Size(1050, 700);
+            BackColor = backgroundColor;
+
+            // MAIN CONTAINER
+            TableLayoutPanel root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0),
+                BackColor = backgroundColor
+            };
+
+            root.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Absolute, 220));
+
+            root.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            root.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            Controls.Add(root);
+
+            // SIDEBAR
+            SidebarControl sidebar = new SidebarControl
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0)
+            };
+
+            sidebar.DashboardClicked += (s, e) =>
+                OpenForm(new DashboardForm());
+
+            sidebar.PatientsClicked += (s, e) =>
+                OpenForm(new PatientsForm());
+
+            sidebar.DoctorsClicked += (s, e) =>
+                OpenForm(new DoctorsForm());
+
+            sidebar.AppointmentsClicked += (s, e) =>
+                OpenForm(new AppointmentsForm());
+
+            sidebar.MedicalRecordsClicked += (s, e) =>
+                OpenForm(new MedicalRecordsForm());
+
+            sidebar.PaymentsClicked += (s, e) =>
+                OpenForm(new PaymentsForm());
+
+            root.Controls.Add(sidebar, 0, 0);
+
+            // MAIN PANEL
+            Panel mainPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = backgroundColor,
+                Padding = new Padding(25),
+                Margin = new Padding(0)
+            };
+
+            root.Controls.Add(mainPanel, 1, 0);
+
+            // MAIN LAYOUT
+            TableLayoutPanel layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 5,
+                BackColor = backgroundColor,
+                Margin = new Padding(0)
+            };
+
+            layout.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 90));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 115));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 125));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 42));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
+
+            mainPanel.Controls.Add(layout);
+
+            // HEADER
+            TableLayoutPanel header = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = backgroundColor,
+                Margin = new Padding(0)
+            };
+
+            header.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 65));
+
+            header.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 25));
+
+            Label lblTitle = new Label
+            {
+                Text = "Reports Management",
+                Font = new Font("Segoe UI", 25, FontStyle.Bold),
+                ForeColor = darkColor,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.TopLeft,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+
+            Label lblSubtitle = new Label
+            {
+                Text = "Generate and review system reports",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Gray,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+
+            header.Controls.Add(lblTitle, 0, 0);
+            header.Controls.Add(lblSubtitle, 0, 1);
+
+            layout.Controls.Add(header, 0, 0);
+
+            // SUMMARY CARD
+            Panel cardContainer = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(0, 3, 0, 3)
+            };
+
+            Panel card = new Panel
+            {
+                Size = new Size(310, 100),
+                BackColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(0, 3)
+            };
+
+            Label lblCardTitle = new Label
+            {
+                Text = "Total Records",
+                Font = new Font("Segoe UI", 11),
+                ForeColor = Color.Gray,
+                Location = new Point(18, 12),
+                AutoSize = true
+            };
+
+            lblTotalRecords = new Label
+            {
+                Text = "0",
+                Font = new Font("Segoe UI", 26, FontStyle.Bold),
+                ForeColor = accentColor,
+                Location = new Point(18, 40),
+                AutoSize = true
+            };
+
+            card.Controls.Add(lblCardTitle);
+            card.Controls.Add(lblTotalRecords);
+
+            cardContainer.Controls.Add(card);
+
+            layout.Controls.Add(cardContainer, 0, 1);
+
+            // REPORT FILTERS
+            Panel filterPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                Padding = new Padding(15)
+            };
+
+            layout.Controls.Add(filterPanel, 0, 2);
+
+            Label lblFilterTitle = new Label
+            {
+                Text = "Report Filters",
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                ForeColor = darkColor,
+                Location = new Point(12, 8),
+                AutoSize = true
+            };
+
+            filterPanel.Controls.Add(lblFilterTitle);
+
+            // REPORT TYPE
+            filterPanel.Controls.Add(
+                CreateFilterLabel("Report Type", 12, 48));
+
+            cmbReportType = new ComboBox
+            {
+                Location = new Point(12, 72),
+                Width = 190,
+                Font = new Font("Segoe UI", 9),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+            cmbReportType.Items.AddRange(new object[]
+            {
+                "Patients",
+                "Doctors",
+                "Appointments",
+                "Medical Records",
+                "Payments"
+            });
+
+            cmbReportType.SelectedIndex = 0;
+
+            filterPanel.Controls.Add(cmbReportType);
+
+            // FROM DATE
+            filterPanel.Controls.Add(
+                CreateFilterLabel("From Date", 225, 48));
+
+            dtpFrom = new DateTimePicker
+            {
+                Location = new Point(225, 72),
+                Width = 150,
+                Format = DateTimePickerFormat.Short,
+                Font = new Font("Segoe UI", 9),
+                Value = DateTime.Today.AddMonths(-1)
+            };
+
+            filterPanel.Controls.Add(dtpFrom);
+
+            // TO DATE
+            filterPanel.Controls.Add(
+                CreateFilterLabel("To Date", 400, 48));
+
+            dtpTo = new DateTimePicker
+            {
+                Location = new Point(400, 72),
+                Width = 150,
+                Format = DateTimePickerFormat.Short,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            filterPanel.Controls.Add(dtpTo);
+
+            // GENERATE BUTTON
+            Button btnGenerate = CreateButton(
+                "Generate Report", 145);
+
+            btnGenerate.Location = new Point(580, 70);
+
+            btnGenerate.Click += BtnGenerate_Click;
+
+            filterPanel.Controls.Add(btnGenerate);
+
+            // EXPORT BUTTON
+            Button btnExport = CreateButton(
+                "Export CSV", 120);
+
+            btnExport.Location = new Point(735, 70);
+            btnExport.BackColor = darkColor;
+
+            btnExport.Click += BtnExport_Click;
+
+            filterPanel.Controls.Add(btnExport);
+
+            // REPORT STATUS
+            lblReportStatus = new Label
+            {
+                Text = "Choose a report type and date range, then click Generate Report.",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Gray,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0)
+            };
+
+            layout.Controls.Add(lblReportStatus, 0, 3);
+
+            // REPORT GRID
+            dgvReport = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                AllowUserToAddRows = false,
+                ReadOnly = true,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                RowHeadersVisible = false,
+                EnableHeadersVisualStyles = false,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            dgvReport.ColumnHeadersHeight = 38;
+            dgvReport.RowTemplate.Height = 34;
+
+            dgvReport.ColumnHeadersDefaultCellStyle.BackColor =
+                darkColor;
+
+            dgvReport.ColumnHeadersDefaultCellStyle.ForeColor =
+                Color.White;
+
+            dgvReport.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 10, FontStyle.Bold);
+
+            layout.Controls.Add(dgvReport, 0, 4);
+
+            ConfigureReportColumns();
+        }
+
+        // CREATE FILTER LABEL
+        private Label CreateFilterLabel(
+            string text, int x, int y)
+        {
+            return new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = darkColor
+            };
+        }
+
+        // CREATE BUTTON
+        private Button CreateButton(
+            string text, int width)
+        {
+            return new Button
+            {
+                Text = text,
+                Width = width,
+                Height = 36,
+                BackColor = accentColor,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+        }
+
+        // CONFIGURE REPORT COLUMNS
+        private void ConfigureReportColumns()
+        {
+            dgvReport.Columns.Clear();
+
+            switch (cmbReportType.Text)
+            {
+                case "Patients":
+
+                    dgvReport.Columns.Add(
+                        "PatientId", "Patient ID");
+
+                    dgvReport.Columns.Add(
+                        "FullName", "Patient Name");
+
+                    dgvReport.Columns.Add(
+                        "Age", "Age");
+
+                    dgvReport.Columns.Add(
+                        "Gender", "Gender");
+
+                    dgvReport.Columns.Add(
+                        "Phone", "Phone");
+
+                    dgvReport.Columns.Add(
+                        "Address", "Address");
+
+                    break;
+
+                case "Doctors":
+
+                    dgvReport.Columns.Add(
+                        "DoctorId", "Doctor ID");
+
+                    dgvReport.Columns.Add(
+                        "FullName", "Doctor Name");
+
+                    dgvReport.Columns.Add(
+                        "Specialization", "Specialization");
+
+                    dgvReport.Columns.Add(
+                        "Phone", "Phone");
+
+                    break;
+
+                case "Appointments":
+
+                    dgvReport.Columns.Add(
+                        "AppointmentId", "Appointment ID");
+
+                    dgvReport.Columns.Add(
+                        "Patient", "Patient Name");
+
+                    dgvReport.Columns.Add(
+                        "Doctor", "Doctor Name");
+
+                    dgvReport.Columns.Add(
+                        "Date", "Appointment Date");
+
+                    dgvReport.Columns.Add(
+                        "Status", "Status");
+
+                    break;
+
+                case "Medical Records":
+
+                    dgvReport.Columns.Add(
+                        "RecordId", "Record ID");
+
+                    dgvReport.Columns.Add(
+                        "Patient", "Patient Name");
+
+                    dgvReport.Columns.Add(
+                        "Doctor", "Doctor Name");
+
+                    dgvReport.Columns.Add(
+                        "Diagnosis", "Diagnosis");
+
+                    dgvReport.Columns.Add(
+                        "Treatment", "Treatment");
+
+                    dgvReport.Columns.Add(
+                        "Date", "Record Date");
+
+                    break;
+
+                case "Payments":
+
+                    dgvReport.Columns.Add(
+                        "PaymentId", "Payment ID");
+
+                    dgvReport.Columns.Add(
+                        "Patient", "Patient Name");
+
+                    dgvReport.Columns.Add(
+                        "Amount", "Amount");
+
+                    dgvReport.Columns.Add(
+                        "Method", "Payment Method");
+
+                    dgvReport.Columns.Add(
+                        "Date", "Payment Date");
+
+                    dgvReport.Columns.Add(
+                        "Status", "Status");
+
+                    break;
+            }
+        }
+
+        // GENERATE REPORT
+        private void BtnGenerate_Click(
+            object? sender, EventArgs e)
+        {
+            if (dtpFrom.Value.Date > dtpTo.Value.Date)
+            {
+                MessageBox.Show(
+                    "The From Date cannot be later than the To Date.",
+                    "Invalid Date Range",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            ConfigureReportColumns();
+
+            dgvReport.Rows.Clear();
+
+            // Records will be connected to the database
+            // during the database integration stage.
+
+            lblTotalRecords.Text =
+                dgvReport.Rows.Count.ToString();
+
+            lblReportStatus.Text =
+                $"{cmbReportType.Text} report | " +
+                $"{dtpFrom.Value:d} - {dtpTo.Value:d} | " +
+                "No connected records yet.";
+        }
+
+        // EXPORT REPORT
+        private void BtnExport_Click(
+            object? sender, EventArgs e)
+        {
+            if (dgvReport.Columns.Count == 0)
+            {
+                MessageBox.Show("Generate a report first.");
+                return;
+            }
+
+            using SaveFileDialog dialog = new SaveFileDialog
+            {
+                Filter = "CSV files (*.csv)|*.csv",
+                FileName = $"{cmbReportType.Text.Replace(" ", "_")}_Report.csv",
+                Title = "Export Report"
+            };
+
+            if (dialog.ShowDialog() != DialogResult.OK)
+                return;
+
+            StringBuilder csv = new StringBuilder();
+
+            string[] headers = dgvReport.Columns
+                .Cast<DataGridViewColumn>()
+                .Select(c => EscapeCsv(c.HeaderText))
+                .ToArray();
+
+            csv.AppendLine(string.Join(",", headers));
+
+            foreach (DataGridViewRow row in dgvReport.Rows)
+            {
+                string[] cells = dgvReport.Columns
+                    .Cast<DataGridViewColumn>()
+                    .Select(c => EscapeCsv(
+                        row.Cells[c.Index].Value?.ToString() ?? ""))
+                    .ToArray();
+
+                csv.AppendLine(string.Join(",", cells));
+            }
+
+            File.WriteAllText(
+                dialog.FileName,
+                csv.ToString(),
+                new UTF8Encoding(true));
+
+            MessageBox.Show(
+                "Report exported successfully.",
+                "Export Complete",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        // ESCAPE CSV VALUES
+        private string EscapeCsv(string value)
+        {
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        // NAVIGATION
+        private void OpenForm(Form form)
+        {
+            Hide();
+
+            form.FormClosed += (s, e) =>
+            {
+                Show();
+            };
+
+            form.Show();
+        }
+
+        private void ReportsForm_Load(
+            object sender, EventArgs e)
+        {
+        }
+    }
+}
