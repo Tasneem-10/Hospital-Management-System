@@ -77,7 +77,7 @@
             btnAddPatient.FlatStyle = FlatStyle.Flat;
             btnAddPatient.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnAddPatient.Location = new Point(249, 119);
-            btnAddPatient.Margin = new Padding(4, 4, 4, 4);
+            btnAddPatient.Margin = new Padding(4);
             btnAddPatient.Name = "btnAddPatient";
             btnAddPatient.Size = new Size(175, 50);
             btnAddPatient.TabIndex = 2;
@@ -91,7 +91,7 @@
             txtSearch.Font = new Font("Segoe UI", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtSearch.ForeColor = Color.DarkSlateGray;
             txtSearch.Location = new Point(721, 176);
-            txtSearch.Margin = new Padding(4, 4, 4, 4);
+            txtSearch.Margin = new Padding(4);
             txtSearch.Name = "txtSearch";
             txtSearch.Size = new Size(374, 35);
             txtSearch.TabIndex = 3;
@@ -104,7 +104,7 @@
             dgvPatients.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvPatients.Columns.AddRange(new DataGridViewColumn[] { PatientID, FullName, Age, Gender, Phone, Address });
             dgvPatients.Location = new Point(249, 325);
-            dgvPatients.Margin = new Padding(4, 4, 4, 4);
+            dgvPatients.Margin = new Padding(4);
             dgvPatients.MultiSelect = false;
             dgvPatients.Name = "dgvPatients";
             dgvPatients.ReadOnly = true;
@@ -160,7 +160,7 @@
             btnDelete.BackColor = Color.Firebrick;
             btnDelete.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnDelete.Location = new Point(249, 229);
-            btnDelete.Margin = new Padding(4, 4, 4, 4);
+            btnDelete.Margin = new Padding(4);
             btnDelete.Name = "btnDelete";
             btnDelete.Size = new Size(175, 50);
             btnDelete.TabIndex = 5;
@@ -173,7 +173,7 @@
             btnEdit.BackColor = Color.SteelBlue;
             btnEdit.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnEdit.Location = new Point(460, 229);
-            btnEdit.Margin = new Padding(4, 4, 4, 4);
+            btnEdit.Margin = new Padding(4);
             btnEdit.Name = "btnEdit";
             btnEdit.Size = new Size(175, 50);
             btnEdit.TabIndex = 6;
@@ -187,7 +187,7 @@
             btnViewPatient.FlatStyle = FlatStyle.Flat;
             btnViewPatient.Font = new Font("Segoe UI", 10.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnViewPatient.Location = new Point(471, 119);
-            btnViewPatient.Margin = new Padding(4, 4, 4, 4);
+            btnViewPatient.Margin = new Padding(4);
             btnViewPatient.Name = "btnViewPatient";
             btnViewPatient.Size = new Size(175, 50);
             btnViewPatient.TabIndex = 7;
@@ -225,10 +225,11 @@
             Controls.Add(sidebarControl1);
             ForeColor = Color.White;
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            Margin = new Padding(4, 4, 4, 4);
+            Margin = new Padding(4);
             Name = "PatientsForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patients Management";
+            Load += PatientsForm_Load;
             ((System.ComponentModel.ISupportInitialize)dgvPatients).EndInit();
             ResumeLayout(false);
             PerformLayout();

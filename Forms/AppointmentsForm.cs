@@ -1,41 +1,65 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
+
 using AutomatedPatientDoctorSystem;
 using AutomatedPatientDoctorSystem.Controls;
+using AutomatedPatientDoctorSystem.Data;
+using AutomatedPatientDoctorSystem.Models;
 
 namespace AutomatedPatientDoctorSystem.Forms
 {
     public partial class AppointmentsForm : Form
     {
         private DataGridView dgvAppointments;
-        private TextBox txtPatient;
-        private TextBox txtDoctor;
-        private TextBox txtSearch;
+
+        private ComboBox cmbPatient;
+        private ComboBox cmbDoctor;
         private ComboBox cmbStatus;
+
+        private TextBox txtSearch;
+
         private DateTimePicker dtpDate;
         private DateTimePicker dtpTime;
+
         private Label lblTotal;
 
-        private readonly Color darkColor = Color.FromArgb(38, 70, 70);
-        private readonly Color accentColor = Color.SteelBlue;
-        private readonly Color backgroundColor = Color.FromArgb(245, 247, 248);
+        private readonly Color darkColor =
+            Color.FromArgb(38, 70, 70);
 
+        private readonly Color accentColor =
+            Color.SteelBlue;
+
+        private readonly Color backgroundColor =
+            Color.FromArgb(245, 247, 248);
+
+
+        // CONSTRUCTOR
         public AppointmentsForm()
         {
             InitializeComponent();
+
             BuildInterface();
+
+            LoadPatientsAndDoctors();
+
+            LoadAppointments();
         }
 
+
+        // BUILD INTERFACE
         private void BuildInterface()
         {
-            this.Controls.Clear();
+            Controls.Clear();
 
-            this.Text = "Appointments";
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.WindowState = FormWindowState.Maximized;
-            this.MinimumSize = new Size(1050, 700);
-            this.BackColor = backgroundColor;
+            Text = "Appointments";
+            StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
+            MinimumSize = new Size(1050, 700);
+            BackColor = backgroundColor;
+
 
             // MAIN CONTAINER
             TableLayoutPanel root = new TableLayoutPanel
@@ -57,7 +81,8 @@ namespace AutomatedPatientDoctorSystem.Forms
             root.RowStyles.Add(
                 new RowStyle(SizeType.Percent, 100));
 
-            this.Controls.Add(root);
+            Controls.Add(root);
+
 
             // SIDEBAR
             SidebarControl sidebar = new SidebarControl
@@ -86,7 +111,8 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(sidebar, 0, 0);
 
-            // MAIN CONTENT
+
+            // MAIN PANEL
             Panel mainPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -96,6 +122,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             root.Controls.Add(mainPanel, 1, 0);
+
 
             // CONTENT LAYOUT
             TableLayoutPanel layout = new TableLayoutPanel
@@ -110,14 +137,26 @@ namespace AutomatedPatientDoctorSystem.Forms
             layout.ColumnStyles.Add(
                 new ColumnStyle(SizeType.Percent, 100));
 
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 105));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 115));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 105));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 115));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 190));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 35));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 45));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
 
             mainPanel.Controls.Add(layout);
+
 
             // HEADER
             TableLayoutPanel header = new TableLayoutPanel
@@ -163,6 +202,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(header, 0, 0);
 
+
             // STATISTICS CARD
             Panel card = new Panel
             {
@@ -200,9 +240,11 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             cardContainer.Controls.Add(card);
+
             layout.Controls.Add(cardContainer, 0, 1);
 
-            // APPOINTMENT INPUT PANEL
+
+            // APPOINTMENT FORM
             Panel formPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -224,6 +266,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(lblFormTitle);
 
+
             // INPUT FIELDS
             FlowLayoutPanel fieldsPanel = new FlowLayoutPanel
             {
@@ -241,9 +284,26 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(fieldsPanel);
 
-            txtPatient = CreateTextBox(165);
-            txtDoctor = CreateTextBox(165);
 
+            // PATIENT COMBOBOX
+            cmbPatient = new ComboBox
+            {
+                Width = 165,
+                Font = new Font("Segoe UI", 9),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+
+            // DOCTOR COMBOBOX
+            cmbDoctor = new ComboBox
+            {
+                Width = 165,
+                Font = new Font("Segoe UI", 9),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+
+            // DATE
             dtpDate = new DateTimePicker
             {
                 Width = 145,
@@ -251,6 +311,8 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Font = new Font("Segoe UI", 9)
             };
 
+
+            // TIME
             dtpTime = new DateTimePicker
             {
                 Width = 130,
@@ -259,6 +321,8 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Font = new Font("Segoe UI", 9)
             };
 
+
+            // STATUS
             cmbStatus = new ComboBox
             {
                 Width = 125,
@@ -275,11 +339,12 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             cmbStatus.SelectedIndex = 0;
 
-            fieldsPanel.Controls.Add(
-                CreateField("Patient Name", txtPatient, 180));
 
             fieldsPanel.Controls.Add(
-                CreateField("Doctor Name", txtDoctor, 180));
+                CreateField("Patient Name", cmbPatient, 180));
+
+            fieldsPanel.Controls.Add(
+                CreateField("Doctor Name", cmbDoctor, 180));
 
             fieldsPanel.Controls.Add(
                 CreateField("Appointment Date", dtpDate, 160));
@@ -289,6 +354,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             fieldsPanel.Controls.Add(
                 CreateField("Status", cmbStatus, 140));
+
 
             // BUTTONS
             FlowLayoutPanel buttonsPanel = new FlowLayoutPanel
@@ -315,6 +381,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(buttonsPanel);
 
+
             // SEARCH TITLE
             Label lblSearch = new Label
             {
@@ -326,6 +393,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             layout.Controls.Add(lblSearch, 0, 3);
+
 
             // SEARCH BOX
             Panel searchPanel = new Panel
@@ -343,7 +411,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             txtSearch.TextChanged += TxtSearch_TextChanged;
 
             searchPanel.Controls.Add(txtSearch);
+
             layout.Controls.Add(searchPanel, 0, 4);
+
 
             // APPOINTMENTS TABLE
             dgvAppointments = new DataGridView
@@ -363,10 +433,24 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             dgvAppointments.RowTemplate.Height = 38;
 
-            dgvAppointments.ColumnHeadersDefaultCellStyle.BackColor = darkColor;
-            dgvAppointments.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvAppointments.DefaultCellStyle.ForeColor = Color.Black;
+            dgvAppointments.DefaultCellStyle.SelectionForeColor = Color.White;
+            dgvAppointments.DefaultCellStyle.SelectionBackColor = Color.SteelBlue;
+            dgvAppointments.RowsDefaultCellStyle.BackColor = Color.White;
+
+            dgvAppointments.ColumnHeadersDefaultCellStyle.BackColor =
+                darkColor;
+
+            dgvAppointments.ColumnHeadersDefaultCellStyle.ForeColor =
+                Color.White;
+
             dgvAppointments.ColumnHeadersDefaultCellStyle.Font =
                 new Font("Segoe UI", 10, FontStyle.Bold);
+
+
+            // HIDDEN ID COLUMN
+            dgvAppointments.Columns.Add("ID", "Appointment ID");
+            dgvAppointments.Columns["ID"].Visible = false;
 
             dgvAppointments.Columns.Add("Patient", "Patient Name");
             dgvAppointments.Columns.Add("Doctor", "Doctor Name");
@@ -374,9 +458,14 @@ namespace AutomatedPatientDoctorSystem.Forms
             dgvAppointments.Columns.Add("Time", "Time");
             dgvAppointments.Columns.Add("Status", "Status");
 
+            dgvAppointments.SelectionChanged +=
+                DgvAppointments_SelectionChanged;
+
             layout.Controls.Add(dgvAppointments, 0, 5);
         }
 
+
+        // CREATE TEXTBOX
         private TextBox CreateTextBox(int width)
         {
             return new TextBox
@@ -386,6 +475,8 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+
+        // CREATE FIELD
         private Panel CreateField(string title, Control input, int width)
         {
             Panel panel = new Panel
@@ -412,6 +503,8 @@ namespace AutomatedPatientDoctorSystem.Forms
             return panel;
         }
 
+
+        // CREATE BUTTON
         private Button CreateButton(string text, int width)
         {
             return new Button
@@ -428,37 +521,177 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
-        private void BtnAdd_Click(object sender, EventArgs e)
+
+        // LOAD PATIENTS AND DOCTORS
+        private void LoadPatientsAndDoctors()
         {
-            if (string.IsNullOrWhiteSpace(txtPatient.Text) ||
-                string.IsNullOrWhiteSpace(txtDoctor.Text))
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var patients = db.Patients
+                    .AsNoTracking()
+                    .Select(p => new
+                    {
+                        p.PatientId,
+                        p.FullName
+                    })
+                    .ToList();
+
+                cmbPatient.DataSource = patients;
+                cmbPatient.DisplayMember = "FullName";
+                cmbPatient.ValueMember = "PatientId";
+
+
+                var doctors = db.Doctors
+                    .AsNoTracking()
+                    .Select(d => new
+                    {
+                        d.DoctorId,
+                        d.FullName
+                    })
+                    .ToList();
+
+                cmbDoctor.DataSource = doctors;
+                cmbDoctor.DisplayMember = "FullName";
+                cmbDoctor.ValueMember = "DoctorId";
+
+
+                if (patients.Count == 0 || doctors.Count == 0)
+                {
+                    MessageBox.Show(
+                        "You must add at least one patient and one doctor before creating an appointment.",
+                        "Missing Data",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Please enter patient and doctor names.",
-                    "Missing Information",
+                    "Could not load patients and doctors.\n\n" + ex.Message,
+                    "Database Error",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Error);
+            }
+        }
+
+
+        // LOAD APPOINTMENTS
+        private void LoadAppointments()
+        {
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var appointments = db.Appointments
+                    .AsNoTracking()
+                    .Include(a => a.Patient)
+                    .Include(a => a.Doctor)
+                    .OrderBy(a => a.AppointmentDate)
+                    .ToList();
+
+                dgvAppointments.Rows.Clear();
+
+                foreach (var appointment in appointments)
+                {
+                    dgvAppointments.Rows.Add(
+                        appointment.AppointmentId,
+                        appointment.Patient.FullName,
+                        appointment.Doctor.FullName,
+                        appointment.AppointmentDate.ToShortDateString(),
+                        DateTime.Today.Add(appointment.AppointmentTime)
+                            .ToString("hh:mm tt"),
+                        appointment.Status
+                    );
+                }
+
+                UpdateTotal();
+                ApplySearch();
+
+                dgvAppointments.ClearSelection();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load appointments.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+
+        // ADD APPOINTMENT
+        private void BtnAdd_Click(object sender, EventArgs e)
+        {
+            if (cmbPatient.SelectedValue == null ||
+                cmbDoctor.SelectedValue == null)
+            {
+                MessageBox.Show(
+                    "Please add a patient and a doctor first.");
 
                 return;
             }
 
-            dgvAppointments.Rows.Add(
-                txtPatient.Text,
-                txtDoctor.Text,
-                dtpDate.Value.ToShortDateString(),
-                dtpTime.Value.ToShortTimeString(),
-                cmbStatus.Text
-            );
+            if (cmbStatus.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please select appointment status.");
+                return;
+            }
 
-            UpdateTotal();
-            ClearFields();
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                int patientId = Convert.ToInt32(
+                    cmbPatient.SelectedValue);
+
+                int doctorId = Convert.ToInt32(
+                    cmbDoctor.SelectedValue);
+
+                Appointment appointment = new Appointment
+                {
+                    PatientId = patientId,
+                    DoctorId = doctorId,
+                    AppointmentDate = dtpDate.Value.Date,
+                    AppointmentTime = dtpTime.Value.TimeOfDay,
+                    Status = cmbStatus.Text
+                };
+
+                db.Appointments.Add(appointment);
+
+                db.SaveChanges();
+
+                LoadAppointments();
+
+                ClearFields();
+
+                MessageBox.Show(
+                    "Appointment added successfully!",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not add appointment.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+
+        // DELETE APPOINTMENT
         private void BtnDelete_Click(object sender, EventArgs e)
         {
             if (dgvAppointments.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an appointment first.");
+                MessageBox.Show(
+                    "Please select an appointment first.");
+
                 return;
             }
 
@@ -468,17 +701,60 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
-            if (result == DialogResult.Yes)
-            {
-                dgvAppointments.Rows.Remove(
-                    dgvAppointments.SelectedRows[0]);
+            if (result != DialogResult.Yes)
+                return;
 
-                UpdateTotal();
+            int appointmentId = Convert.ToInt32(
+                dgvAppointments.SelectedRows[0]
+                    .Cells["ID"].Value);
+
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                Appointment? appointment =
+                    db.Appointments.Find(appointmentId);
+
+                if (appointment == null)
+                {
+                    MessageBox.Show("Appointment not found.");
+                    LoadAppointments();
+                    return;
+                }
+
+                db.Appointments.Remove(appointment);
+
+                db.SaveChanges();
+
+                LoadAppointments();
+
+                ClearFields();
+
+                MessageBox.Show(
+                    "Appointment deleted successfully!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not delete appointment.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
+
+        // SEARCH APPOINTMENTS
         private void TxtSearch_TextChanged(object sender, EventArgs e)
         {
+            ApplySearch();
+        }
+
+        private void ApplySearch()
+        {
+            if (dgvAppointments == null || txtSearch == null)
+                return;
+
             string search = txtSearch.Text.Trim();
 
             foreach (DataGridViewRow row in dgvAppointments.Rows)
@@ -489,38 +765,118 @@ namespace AutomatedPatientDoctorSystem.Forms
                 string doctor =
                     row.Cells["Doctor"].Value?.ToString() ?? "";
 
+                string status =
+                    row.Cells["Status"].Value?.ToString() ?? "";
+
+                string date =
+                    row.Cells["Date"].Value?.ToString() ?? "";
+
                 row.Visible =
                     patient.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                    doctor.Contains(search, StringComparison.OrdinalIgnoreCase);
+                    doctor.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    status.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    date.Contains(search, StringComparison.OrdinalIgnoreCase);
             }
         }
 
+
+        // SELECT APPOINTMENT
+        private void DgvAppointments_SelectionChanged(
+            object? sender, EventArgs e)
+        {
+            if (dgvAppointments.SelectedRows.Count == 0)
+                return;
+
+            DataGridViewRow row =
+                dgvAppointments.SelectedRows[0];
+
+            string patientName =
+                row.Cells["Patient"].Value?.ToString() ?? "";
+
+            string doctorName =
+                row.Cells["Doctor"].Value?.ToString() ?? "";
+
+            for (int i = 0; i < cmbPatient.Items.Count; i++)
+            {
+                cmbPatient.SelectedIndex = i;
+
+                if (cmbPatient.Text == patientName)
+                    break;
+            }
+
+            for (int i = 0; i < cmbDoctor.Items.Count; i++)
+            {
+                cmbDoctor.SelectedIndex = i;
+
+                if (cmbDoctor.Text == doctorName)
+                    break;
+            }
+
+            if (DateTime.TryParse(
+                row.Cells["Date"].Value?.ToString(),
+                out DateTime date))
+            {
+                dtpDate.Value = date;
+            }
+
+            if (DateTime.TryParse(
+                row.Cells["Time"].Value?.ToString(),
+                out DateTime time))
+            {
+                dtpTime.Value = time;
+            }
+
+            string status =
+                row.Cells["Status"].Value?.ToString() ?? "";
+
+            if (cmbStatus.Items.Contains(status))
+                cmbStatus.SelectedItem = status;
+        }
+
+
+        // CLEAR FIELDS
         private void ClearFields()
         {
-            txtPatient.Clear();
-            txtDoctor.Clear();
-            cmbStatus.SelectedIndex = 0;
+            if (cmbPatient.Items.Count > 0)
+                cmbPatient.SelectedIndex = 0;
+
+            if (cmbDoctor.Items.Count > 0)
+                cmbDoctor.SelectedIndex = 0;
+
+            if (cmbStatus.Items.Count > 0)
+                cmbStatus.SelectedIndex = 0;
+
             dtpDate.Value = DateTime.Today;
+
             dtpTime.Value = DateTime.Now;
+
+            dgvAppointments.ClearSelection();
         }
 
+
+        // UPDATE TOTAL
         private void UpdateTotal()
         {
-            lblTotal.Text = dgvAppointments.Rows.Count.ToString();
+            lblTotal.Text =
+                dgvAppointments.Rows.Count.ToString();
         }
 
+
+        // NAVIGATION
         private void OpenForm(Form form)
         {
-            this.Hide();
+            Hide();
 
             form.FormClosed += (s, e) =>
             {
-                this.Show();
+                Show();
             };
 
             form.Show();
         }
 
+
+        // EXISTING DESIGNER EVENT
         private void AppointmentsForm_Load(object sender, EventArgs e)
         {
         }

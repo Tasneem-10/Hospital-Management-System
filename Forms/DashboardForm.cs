@@ -1,6 +1,9 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using AutomatedPatientDoctorSystem.Data;
 using AutomatedPatientDoctorSystem.Controls;
 using AutomatedPatientDoctorSystem.Forms;
 
@@ -28,6 +31,7 @@ namespace AutomatedPatientDoctorSystem
         {
             InitializeComponent();
             BuildDashboard();
+            LoadDashboardData();
         }
 
         private void BuildDashboard()
@@ -84,13 +88,13 @@ namespace AutomatedPatientDoctorSystem
                 OpenForm(new AppointmentsForm());
 
             sidebar.MedicalRecordsClicked += (s, e) =>
-              OpenForm(new MedicalRecordsForm());
+                OpenForm(new MedicalRecordsForm());
 
             sidebar.PaymentsClicked += (s, e) =>
-              OpenForm(new PaymentsForm());
+                OpenForm(new PaymentsForm());
 
             sidebar.ReportsClicked += (s, e) =>
-              OpenForm(new ReportsForm());
+                OpenForm(new ReportsForm());
 
             root.Controls.Add(sidebar, 0, 0);
 
@@ -333,6 +337,67 @@ namespace AutomatedPatientDoctorSystem
                 "Status", "Status");
 
             layout.Controls.Add(dgvDashboardAppointments, 0, 4);
+        }
+
+        // LOAD REAL DATA FROM SQL SERVER
+        private void LoadDashboardData()
+        {
+            try
+            {
+                using (MedicalDbContext db = new MedicalDbContext())
+                {
+                    // TOTAL PATIENTS
+                    lblDashboardPatientsCount.Text =
+                        db.Patients.Count().ToString();
+
+                    // TOTAL DOCTORS
+                    lblDoctorsCount.Text =
+                        db.Doctors.Count().ToString();
+
+                    // TOTAL APPOINTMENTS
+                    lblAppointmentsCount.Text =
+                        db.Appointments.Count().ToString();
+
+                    // TODAY'S VISITS
+                    lblVisitsCount.Text = db.Appointments
+                        .Count(a =>
+                            a.AppointmentDate.Date == DateTime.Today)
+                        .ToString();
+
+                    // UPCOMING APPOINTMENTS
+                    dgvDashboardAppointments.Rows.Clear();
+
+                    var upcomingAppointments = db.Appointments
+                        .Include(a => a.Patient)
+                        .Include(a => a.Doctor)
+                        .Where(a =>
+                            a.AppointmentDate.Date >= DateTime.Today)
+                        .OrderBy(a => a.AppointmentDate)
+                        .ThenBy(a => a.AppointmentTime)
+                        .Take(10)
+                        .ToList();
+
+                    foreach (var appointment in upcomingAppointments)
+                    {
+                        dgvDashboardAppointments.Rows.Add(
+                            appointment.Patient?.FullName ?? "Unknown",
+                            appointment.Doctor?.FullName ?? "Unknown",
+                            appointment.AppointmentDate.ToString("dd/MM/yyyy"),
+                            appointment.AppointmentTime.ToString(@"hh\:mm"),
+                            appointment.Status
+                        );
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load dashboard data from the database.\n\n"
+                    + ex.Message,
+                    "Dashboard Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         // STATISTICS CARD
