@@ -1,15 +1,21 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
+
 using AutomatedPatientDoctorSystem;
 using AutomatedPatientDoctorSystem.Controls;
+using AutomatedPatientDoctorSystem.Data;
+using AutomatedPatientDoctorSystem.Models;
 
 namespace AutomatedPatientDoctorSystem.Forms
 {
     public partial class MedicalRecordsForm : Form
     {
-        private TextBox txtPatient = null!;
-        private TextBox txtDoctor = null!;
+        private ComboBox cmbPatient = null!;
+        private ComboBox cmbDoctor = null!;
+
         private TextBox txtDiagnosis = null!;
         private TextBox txtTreatment = null!;
         private TextBox txtSearch = null!;
@@ -18,6 +24,8 @@ namespace AutomatedPatientDoctorSystem.Forms
 
         private DataGridView dgvRecords = null!;
         private Label lblTotal = null!;
+
+        private bool isLoading = false;
 
         private readonly Color darkColor =
             Color.FromArgb(38, 70, 70);
@@ -28,23 +36,29 @@ namespace AutomatedPatientDoctorSystem.Forms
         private readonly Color backgroundColor =
             Color.FromArgb(245, 247, 248);
 
+
         public MedicalRecordsForm()
         {
             InitializeComponent();
             BuildInterface();
         }
 
+
+        // BUILD INTERFACE
+
         private void BuildInterface()
         {
-            this.Controls.Clear();
+            Controls.Clear();
 
-            this.Text = "Medical Records";
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.WindowState = FormWindowState.Maximized;
-            this.MinimumSize = new Size(1050, 700);
-            this.BackColor = backgroundColor;
+            Text = "Medical Records";
+            StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
+            MinimumSize = new Size(1050, 700);
+            BackColor = backgroundColor;
+
 
             // MAIN CONTAINER
+
             TableLayoutPanel root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -64,9 +78,11 @@ namespace AutomatedPatientDoctorSystem.Forms
             root.RowStyles.Add(
                 new RowStyle(SizeType.Percent, 100));
 
-            this.Controls.Add(root);
+            Controls.Add(root);
+
 
             // SIDEBAR
+
             SidebarControl sidebar = new SidebarControl
             {
                 Dock = DockStyle.Fill,
@@ -93,7 +109,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(sidebar, 0, 0);
 
+
             // MAIN PANEL
+
             Panel mainPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -104,7 +122,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(mainPanel, 1, 0);
 
+
             // MAIN LAYOUT
+
             TableLayoutPanel layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -114,18 +134,32 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Margin = new Padding(0)
             };
 
-            layout.RowStyles.Clear();
+            layout.ColumnStyles.Add(
+                new ColumnStyle(SizeType.Percent, 100));
 
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));  // Header
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 115)); // Statistics
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 205)); // Form
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));  // Search title
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));  // Search box
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));  // Table
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 85));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 115));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 205));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 35));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Absolute, 45));
+
+            layout.RowStyles.Add(
+                new RowStyle(SizeType.Percent, 100));
 
             mainPanel.Controls.Add(layout);
 
+
             // HEADER
+
             TableLayoutPanel header = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -137,10 +171,10 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             header.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 65));
+                new RowStyle(SizeType.Absolute, 55));
 
             header.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 25));
+                new RowStyle(SizeType.Absolute, 30));
 
             Label lblTitle = new Label
             {
@@ -148,9 +182,7 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Font = new Font("Segoe UI", 25, FontStyle.Bold),
                 ForeColor = darkColor,
                 Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.TopLeft,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             Label lblSubtitle = new Label
@@ -159,9 +191,7 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Font = new Font("Segoe UI", 10),
                 ForeColor = Color.Gray,
                 Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             header.Controls.Add(lblTitle, 0, 0);
@@ -169,7 +199,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(header, 0, 0);
 
+
             // STATISTICS CARD
+
             Panel card = new Panel
             {
                 Size = new Size(310, 100),
@@ -206,9 +238,12 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             cardContainer.Controls.Add(card);
+
             layout.Controls.Add(cardContainer, 0, 1);
 
+
             // MEDICAL RECORD FORM
+
             Panel formPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -230,23 +265,28 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(lblFormTitle);
 
+
             // INPUT FIELDS
+
             FlowLayoutPanel fieldsPanel = new FlowLayoutPanel
             {
                 Location = new Point(12, 48),
                 Height = 65,
-                Width = formPanel.ClientSize.Width - 35,
                 WrapContents = false,
                 AutoScroll = true,
                 Anchor = AnchorStyles.Top |
-              AnchorStyles.Left |
-              AnchorStyles.Right
+                         AnchorStyles.Left |
+                         AnchorStyles.Right
             };
+
+            fieldsPanel.Width = formPanel.ClientSize.Width - 35;
 
             formPanel.Controls.Add(fieldsPanel);
 
-            txtPatient = CreateTextBox(150);
-            txtDoctor = CreateTextBox(150);
+
+            cmbPatient = CreateComboBox(150);
+            cmbDoctor = CreateComboBox(150);
+
             txtDiagnosis = CreateTextBox(170);
             txtTreatment = CreateTextBox(170);
 
@@ -257,11 +297,12 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Font = new Font("Segoe UI", 9)
             };
 
-            fieldsPanel.Controls.Add(
-                CreateField("Patient Name", txtPatient, 165));
 
             fieldsPanel.Controls.Add(
-                CreateField("Doctor Name", txtDoctor, 165));
+                CreateField("Patient Name", cmbPatient, 165));
+
+            fieldsPanel.Controls.Add(
+                CreateField("Doctor Name", cmbDoctor, 165));
 
             fieldsPanel.Controls.Add(
                 CreateField("Diagnosis", txtDiagnosis, 185));
@@ -272,7 +313,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             fieldsPanel.Controls.Add(
                 CreateField("Record Date", dtpDate, 155));
 
+
             // BUTTONS
+
             FlowLayoutPanel buttonsPanel = new FlowLayoutPanel
             {
                 Location = new Point(12, 125),
@@ -307,7 +350,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(buttonsPanel);
 
+
             // SEARCH TITLE
+
             Label lblSearch = new Label
             {
                 Text = "Search Medical Records",
@@ -318,7 +363,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(lblSearch, 0, 3);
 
+
             // SEARCH BOX
+
             Panel searchPanel = new Panel
             {
                 Dock = DockStyle.Fill
@@ -337,7 +384,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(searchPanel, 0, 4);
 
-            // MEDICAL RECORDS TABLE
+
+            // DATA GRID VIEW
+
             dgvRecords = new DataGridView
             {
                 Dock = DockStyle.Fill,
@@ -362,18 +411,31 @@ namespace AutomatedPatientDoctorSystem.Forms
                 new Font("Segoe UI", 10, FontStyle.Bold);
 
             dgvRecords.Columns.Add("ID", "Record ID");
+            dgvRecords.Columns.Add("PatientId", "Patient ID");
+            dgvRecords.Columns.Add("DoctorId", "Doctor ID");
             dgvRecords.Columns.Add("Patient", "Patient Name");
             dgvRecords.Columns.Add("Doctor", "Doctor Name");
             dgvRecords.Columns.Add("Diagnosis", "Diagnosis");
             dgvRecords.Columns.Add("Treatment", "Treatment");
             dgvRecords.Columns.Add("Date", "Record Date");
 
+            dgvRecords.Columns["PatientId"]!.Visible = false;
+            dgvRecords.Columns["DoctorId"]!.Visible = false;
+
             dgvRecords.SelectionChanged += DgvRecords_SelectionChanged;
 
             layout.Controls.Add(dgvRecords, 0, 5);
+
+
+            // LOAD DATABASE DATA
+
+            LoadPatientsAndDoctors();
+            LoadRecords();
         }
 
+
         // CREATE TEXTBOX
+
         private TextBox CreateTextBox(int width)
         {
             return new TextBox
@@ -383,7 +445,22 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+
+        // CREATE COMBOBOX
+
+        private ComboBox CreateComboBox(int width)
+        {
+            return new ComboBox
+            {
+                Width = width,
+                Font = new Font("Segoe UI", 9),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+        }
+
+
         // CREATE FIELD
+
         private Panel CreateField(string title, Control input, int width)
         {
             Panel panel = new Panel
@@ -410,7 +487,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             return panel;
         }
 
+
         // CREATE BUTTON
+
         private Button CreateButton(string text, int width)
         {
             return new Button
@@ -427,15 +506,103 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+
+        // LOAD PATIENTS AND DOCTORS
+
+        private void LoadPatientsAndDoctors()
+        {
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var patients = db.Patients
+                    .OrderBy(p => p.FullName)
+                    .ToList();
+
+                var doctors = db.Doctors
+                    .OrderBy(d => d.FullName)
+                    .ToList();
+
+                cmbPatient.DataSource = patients;
+                cmbPatient.DisplayMember = "FullName";
+                cmbPatient.ValueMember = "PatientId";
+                cmbPatient.SelectedIndex = -1;
+
+                cmbDoctor.DataSource = doctors;
+                cmbDoctor.DisplayMember = "FullName";
+                cmbDoctor.ValueMember = "DoctorId";
+                cmbDoctor.SelectedIndex = -1;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load patients and doctors.\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+
+        // LOAD RECORDS
+
+        private void LoadRecords()
+        {
+            try
+            {
+                isLoading = true;
+
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var records = db.MedicalRecords
+                    .Include(m => m.Patient)
+                    .Include(m => m.Doctor)
+                    .OrderBy(m => m.MedicalRecordId)
+                    .ToList();
+
+                dgvRecords.Rows.Clear();
+
+                foreach (var record in records)
+                {
+                    dgvRecords.Rows.Add(
+                        record.MedicalRecordId,
+                        record.PatientId,
+                        record.DoctorId,
+                        record.Patient.FullName,
+                        record.Doctor.FullName,
+                        record.Diagnosis,
+                        record.Treatment,
+                        record.RecordDate.ToShortDateString()
+                    );
+                }
+
+                lblTotal.Text = records.Count.ToString();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load medical records.\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                isLoading = false;
+            }
+        }
+
+
         // ADD RECORD
+
         private void BtnAdd_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtPatient.Text) ||
-                string.IsNullOrWhiteSpace(txtDoctor.Text) ||
+            if (cmbPatient.SelectedValue == null ||
+                cmbDoctor.SelectedValue == null ||
                 string.IsNullOrWhiteSpace(txtDiagnosis.Text))
             {
                 MessageBox.Show(
-                    "Please enter patient name, doctor name and diagnosis.",
+                    "Please select a patient, a doctor and enter a diagnosis.",
                     "Missing Information",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -443,22 +610,40 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            dgvRecords.Rows.Add(
-                dgvRecords.Rows.Count + 1,
-                txtPatient.Text,
-                txtDoctor.Text,
-                txtDiagnosis.Text,
-                txtTreatment.Text,
-                dtpDate.Value.ToShortDateString()
-            );
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
 
-            UpdateTotal();
-            ClearFields();
+                MedicalRecord record = new MedicalRecord
+                {
+                    PatientId = Convert.ToInt32(cmbPatient.SelectedValue),
+                    DoctorId = Convert.ToInt32(cmbDoctor.SelectedValue),
+                    Diagnosis = txtDiagnosis.Text.Trim(),
+                    Treatment = txtTreatment.Text.Trim(),
+                    RecordDate = dtpDate.Value
+                };
 
-            MessageBox.Show("Medical record added successfully!");
+                db.MedicalRecords.Add(record);
+                db.SaveChanges();
+
+                MessageBox.Show("Medical record added successfully!");
+
+                LoadRecords();
+                ClearFields();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not add medical record.\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+
         // EDIT RECORD
+
         private void BtnEdit_Click(object sender, EventArgs e)
         {
             if (dgvRecords.SelectedRows.Count == 0)
@@ -467,28 +652,56 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(txtPatient.Text) ||
-                string.IsNullOrWhiteSpace(txtDoctor.Text) ||
+            if (cmbPatient.SelectedValue == null ||
+                cmbDoctor.SelectedValue == null ||
                 string.IsNullOrWhiteSpace(txtDiagnosis.Text))
             {
                 MessageBox.Show("Please enter the required information.");
                 return;
             }
 
-            DataGridViewRow row = dgvRecords.SelectedRows[0];
+            try
+            {
+                int recordId = Convert.ToInt32(
+                    dgvRecords.SelectedRows[0].Cells["ID"].Value);
 
-            row.Cells["Patient"].Value = txtPatient.Text;
-            row.Cells["Doctor"].Value = txtDoctor.Text;
-            row.Cells["Diagnosis"].Value = txtDiagnosis.Text;
-            row.Cells["Treatment"].Value = txtTreatment.Text;
-            row.Cells["Date"].Value = dtpDate.Value.ToShortDateString();
+                using MedicalDbContext db = new MedicalDbContext();
 
-            MessageBox.Show("Medical record updated successfully!");
+                MedicalRecord? record = db.MedicalRecords
+                    .FirstOrDefault(m => m.MedicalRecordId == recordId);
 
-            ClearFields();
+                if (record == null)
+                {
+                    MessageBox.Show("Medical record not found.");
+                    return;
+                }
+
+                record.PatientId = Convert.ToInt32(cmbPatient.SelectedValue);
+                record.DoctorId = Convert.ToInt32(cmbDoctor.SelectedValue);
+                record.Diagnosis = txtDiagnosis.Text.Trim();
+                record.Treatment = txtTreatment.Text.Trim();
+                record.RecordDate = dtpDate.Value;
+
+                db.SaveChanges();
+
+                MessageBox.Show("Medical record updated successfully!");
+
+                LoadRecords();
+                ClearFields();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not update medical record.\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+
         // DELETE RECORD
+
         private void BtnDelete_Click(object sender, EventArgs e)
         {
             if (dgvRecords.SelectedRows.Count == 0)
@@ -503,17 +716,46 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
-            if (result == DialogResult.Yes)
-            {
-                dgvRecords.Rows.Remove(
-                    dgvRecords.SelectedRows[0]);
+            if (result != DialogResult.Yes)
+                return;
 
-                UpdateTotal();
+            try
+            {
+                int recordId = Convert.ToInt32(
+                    dgvRecords.SelectedRows[0].Cells["ID"].Value);
+
+                using MedicalDbContext db = new MedicalDbContext();
+
+                MedicalRecord? record = db.MedicalRecords
+                    .FirstOrDefault(m => m.MedicalRecordId == recordId);
+
+                if (record == null)
+                {
+                    MessageBox.Show("Medical record not found.");
+                    return;
+                }
+
+                db.MedicalRecords.Remove(record);
+                db.SaveChanges();
+
+                MessageBox.Show("Medical record deleted successfully!");
+
+                LoadRecords();
                 ClearFields();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not delete medical record.\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
+
         // VIEW RECORD
+
         private void BtnView_Click(object sender, EventArgs e)
         {
             if (dgvRecords.SelectedRows.Count == 0)
@@ -539,7 +781,9 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxIcon.Information);
         }
 
+
         // SEARCH RECORDS
+
         private void TxtSearch_TextChanged(object sender, EventArgs e)
         {
             string search = txtSearch.Text.Trim();
@@ -555,17 +799,23 @@ namespace AutomatedPatientDoctorSystem.Forms
                 string diagnosis =
                     row.Cells["Diagnosis"].Value?.ToString() ?? "";
 
+                string treatment =
+                    row.Cells["Treatment"].Value?.ToString() ?? "";
+
                 row.Visible =
                     patient.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     doctor.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                    diagnosis.Contains(search, StringComparison.OrdinalIgnoreCase);
+                    diagnosis.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    treatment.Contains(search, StringComparison.OrdinalIgnoreCase);
             }
         }
 
+
         // SELECT RECORD
+
         private void DgvRecords_SelectionChanged(object sender, EventArgs e)
         {
-            if (dgvRecords.SelectedRows.Count == 0)
+            if (isLoading || dgvRecords.SelectedRows.Count == 0)
                 return;
 
             DataGridViewRow row = dgvRecords.SelectedRows[0];
@@ -573,11 +823,11 @@ namespace AutomatedPatientDoctorSystem.Forms
             if (row.IsNewRow)
                 return;
 
-            txtPatient.Text =
-                row.Cells["Patient"].Value?.ToString() ?? "";
+            cmbPatient.SelectedValue =
+                Convert.ToInt32(row.Cells["PatientId"].Value);
 
-            txtDoctor.Text =
-                row.Cells["Doctor"].Value?.ToString() ?? "";
+            cmbDoctor.SelectedValue =
+                Convert.ToInt32(row.Cells["DoctorId"].Value);
 
             txtDiagnosis.Text =
                 row.Cells["Diagnosis"].Value?.ToString() ?? "";
@@ -586,23 +836,21 @@ namespace AutomatedPatientDoctorSystem.Forms
                 row.Cells["Treatment"].Value?.ToString() ?? "";
 
             if (DateTime.TryParse(
-                row.Cells["Date"].Value?.ToString(), out DateTime date))
+                row.Cells["Date"].Value?.ToString(),
+                out DateTime date))
             {
                 dtpDate.Value = date;
             }
         }
 
-        // UPDATE TOTAL
-        private void UpdateTotal()
-        {
-            lblTotal.Text = dgvRecords.Rows.Count.ToString();
-        }
 
         // CLEAR FIELDS
+
         private void ClearFields()
         {
-            txtPatient.Clear();
-            txtDoctor.Clear();
+            cmbPatient.SelectedIndex = -1;
+            cmbDoctor.SelectedIndex = -1;
+
             txtDiagnosis.Clear();
             txtTreatment.Clear();
 
@@ -611,18 +859,21 @@ namespace AutomatedPatientDoctorSystem.Forms
             dgvRecords.ClearSelection();
         }
 
+
         // NAVIGATION
+
         private void OpenForm(Form form)
         {
-            this.Hide();
+            Hide();
 
             form.FormClosed += (s, e) =>
             {
-                this.Show();
+                Show();
             };
 
             form.Show();
         }
+
 
         private void MedicalRecordsForm_Load(object sender, EventArgs e)
         {

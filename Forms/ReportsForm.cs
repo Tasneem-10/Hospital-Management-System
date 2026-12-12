@@ -4,8 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
+
 using AutomatedPatientDoctorSystem;
 using AutomatedPatientDoctorSystem.Controls;
+using AutomatedPatientDoctorSystem.Data;
+using AutomatedPatientDoctorSystem.Models;
 
 namespace AutomatedPatientDoctorSystem.Forms
 {
@@ -33,6 +37,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             BuildInterface();
         }
 
+
+        // BUILD INTERFACE
+
         private void BuildInterface()
         {
             Controls.Clear();
@@ -43,7 +50,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             MinimumSize = new Size(1050, 700);
             BackColor = backgroundColor;
 
+
             // MAIN CONTAINER
+
             TableLayoutPanel root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -65,7 +74,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             Controls.Add(root);
 
+
             // SIDEBAR
+
             SidebarControl sidebar = new SidebarControl
             {
                 Dock = DockStyle.Fill,
@@ -92,7 +103,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(sidebar, 0, 0);
 
+
             // MAIN PANEL
+
             Panel mainPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -103,7 +116,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(mainPanel, 1, 0);
 
+
             // MAIN LAYOUT
+
             TableLayoutPanel layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -133,7 +148,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             mainPanel.Controls.Add(layout);
 
+
             // HEADER
+
             TableLayoutPanel header = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -167,8 +184,7 @@ namespace AutomatedPatientDoctorSystem.Forms
                 ForeColor = Color.Gray,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
+                Margin = new Padding(0)
             };
 
             header.Controls.Add(lblTitle, 0, 0);
@@ -176,7 +192,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(header, 0, 0);
 
+
             // SUMMARY CARD
+
             Panel cardContainer = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -216,7 +234,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(cardContainer, 0, 1);
 
+
             // REPORT FILTERS
+
             Panel filterPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -238,7 +258,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(lblFilterTitle);
 
+
             // REPORT TYPE
+
             filterPanel.Controls.Add(
                 CreateFilterLabel("Report Type", 12, 48));
 
@@ -263,7 +285,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(cmbReportType);
 
+
             // FROM DATE
+
             filterPanel.Controls.Add(
                 CreateFilterLabel("From Date", 225, 48));
 
@@ -278,7 +302,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(dtpFrom);
 
+
             // TO DATE
+
             filterPanel.Controls.Add(
                 CreateFilterLabel("To Date", 400, 48));
 
@@ -292,28 +318,32 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(dtpTo);
 
+
             // GENERATE BUTTON
+
             Button btnGenerate = CreateButton(
                 "Generate Report", 145);
 
             btnGenerate.Location = new Point(580, 70);
-
             btnGenerate.Click += BtnGenerate_Click;
 
             filterPanel.Controls.Add(btnGenerate);
 
+
             // EXPORT BUTTON
+
             Button btnExport = CreateButton(
                 "Export CSV", 120);
 
             btnExport.Location = new Point(735, 70);
             btnExport.BackColor = darkColor;
-
             btnExport.Click += BtnExport_Click;
 
             filterPanel.Controls.Add(btnExport);
 
+
             // REPORT STATUS
+
             lblReportStatus = new Label
             {
                 Text = "Choose a report type and date range, then click Generate Report.",
@@ -326,7 +356,9 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(lblReportStatus, 0, 3);
 
+
             // REPORT GRID
+
             dgvReport = new DataGridView
             {
                 Dock = DockStyle.Fill,
@@ -345,6 +377,11 @@ namespace AutomatedPatientDoctorSystem.Forms
             dgvReport.ColumnHeadersHeight = 38;
             dgvReport.RowTemplate.Height = 34;
 
+            dgvReport.DefaultCellStyle.ForeColor = Color.Black;
+            dgvReport.DefaultCellStyle.SelectionForeColor = Color.White;
+            dgvReport.DefaultCellStyle.SelectionBackColor = Color.SteelBlue;
+            dgvReport.RowsDefaultCellStyle.BackColor = Color.White;
+
             dgvReport.ColumnHeadersDefaultCellStyle.BackColor =
                 darkColor;
 
@@ -359,7 +396,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             ConfigureReportColumns();
         }
 
+
         // CREATE FILTER LABEL
+
         private Label CreateFilterLabel(
             string text, int x, int y)
         {
@@ -373,9 +412,10 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+
         // CREATE BUTTON
-        private Button CreateButton(
-            string text, int width)
+
+        private Button CreateButton(string text, int width)
         {
             return new Button
             {
@@ -390,7 +430,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+
         // CONFIGURE REPORT COLUMNS
+
         private void ConfigureReportColumns()
         {
             dgvReport.Columns.Clear();
@@ -399,110 +441,62 @@ namespace AutomatedPatientDoctorSystem.Forms
             {
                 case "Patients":
 
-                    dgvReport.Columns.Add(
-                        "PatientId", "Patient ID");
-
-                    dgvReport.Columns.Add(
-                        "FullName", "Patient Name");
-
-                    dgvReport.Columns.Add(
-                        "Age", "Age");
-
-                    dgvReport.Columns.Add(
-                        "Gender", "Gender");
-
-                    dgvReport.Columns.Add(
-                        "Phone", "Phone");
-
-                    dgvReport.Columns.Add(
-                        "Address", "Address");
+                    dgvReport.Columns.Add("PatientId", "Patient ID");
+                    dgvReport.Columns.Add("FullName", "Patient Name");
+                    dgvReport.Columns.Add("Age", "Age");
+                    dgvReport.Columns.Add("Gender", "Gender");
+                    dgvReport.Columns.Add("Phone", "Phone");
+                    dgvReport.Columns.Add("Address", "Address");
 
                     break;
 
                 case "Doctors":
 
-                    dgvReport.Columns.Add(
-                        "DoctorId", "Doctor ID");
-
-                    dgvReport.Columns.Add(
-                        "FullName", "Doctor Name");
-
-                    dgvReport.Columns.Add(
-                        "Specialization", "Specialization");
-
-                    dgvReport.Columns.Add(
-                        "Phone", "Phone");
+                    dgvReport.Columns.Add("DoctorId", "Doctor ID");
+                    dgvReport.Columns.Add("FullName", "Doctor Name");
+                    dgvReport.Columns.Add("Specialization", "Specialization");
+                    dgvReport.Columns.Add("Phone", "Phone");
 
                     break;
 
                 case "Appointments":
 
-                    dgvReport.Columns.Add(
-                        "AppointmentId", "Appointment ID");
-
-                    dgvReport.Columns.Add(
-                        "Patient", "Patient Name");
-
-                    dgvReport.Columns.Add(
-                        "Doctor", "Doctor Name");
-
-                    dgvReport.Columns.Add(
-                        "Date", "Appointment Date");
-
-                    dgvReport.Columns.Add(
-                        "Status", "Status");
+                    dgvReport.Columns.Add("AppointmentId", "Appointment ID");
+                    dgvReport.Columns.Add("Patient", "Patient Name");
+                    dgvReport.Columns.Add("Doctor", "Doctor Name");
+                    dgvReport.Columns.Add("Date", "Appointment Date");
+                    dgvReport.Columns.Add("Status", "Status");
 
                     break;
 
                 case "Medical Records":
 
-                    dgvReport.Columns.Add(
-                        "RecordId", "Record ID");
-
-                    dgvReport.Columns.Add(
-                        "Patient", "Patient Name");
-
-                    dgvReport.Columns.Add(
-                        "Doctor", "Doctor Name");
-
-                    dgvReport.Columns.Add(
-                        "Diagnosis", "Diagnosis");
-
-                    dgvReport.Columns.Add(
-                        "Treatment", "Treatment");
-
-                    dgvReport.Columns.Add(
-                        "Date", "Record Date");
+                    dgvReport.Columns.Add("RecordId", "Record ID");
+                    dgvReport.Columns.Add("Patient", "Patient Name");
+                    dgvReport.Columns.Add("Doctor", "Doctor Name");
+                    dgvReport.Columns.Add("Diagnosis", "Diagnosis");
+                    dgvReport.Columns.Add("Treatment", "Treatment");
+                    dgvReport.Columns.Add("Date", "Record Date");
 
                     break;
 
                 case "Payments":
 
-                    dgvReport.Columns.Add(
-                        "PaymentId", "Payment ID");
-
-                    dgvReport.Columns.Add(
-                        "Patient", "Patient Name");
-
-                    dgvReport.Columns.Add(
-                        "Amount", "Amount");
-
-                    dgvReport.Columns.Add(
-                        "Method", "Payment Method");
-
-                    dgvReport.Columns.Add(
-                        "Date", "Payment Date");
-
-                    dgvReport.Columns.Add(
-                        "Status", "Status");
+                    dgvReport.Columns.Add("PaymentId", "Payment ID");
+                    dgvReport.Columns.Add("Patient", "Patient Name");
+                    dgvReport.Columns.Add("Amount", "Amount");
+                    dgvReport.Columns.Add("Method", "Payment Method");
+                    dgvReport.Columns.Add("Date", "Payment Date");
+                    dgvReport.Columns.Add("Status", "Status");
 
                     break;
             }
         }
 
+
         // GENERATE REPORT
-        private void BtnGenerate_Click(
-            object? sender, EventArgs e)
+
+        private void BtnGenerate_Click(object? sender, EventArgs e)
         {
             if (dtpFrom.Value.Date > dtpTo.Value.Date)
             {
@@ -515,81 +509,244 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            ConfigureReportColumns();
+            try
+            {
+                ConfigureReportColumns();
+                dgvReport.Rows.Clear();
 
-            dgvReport.Rows.Clear();
+                using MedicalDbContext db = new MedicalDbContext();
 
-            // Records will be connected to the database
-            // during the database integration stage.
+                DateTime fromDate = dtpFrom.Value.Date;
+                DateTime toDate = dtpTo.Value.Date.AddDays(1);
 
-            lblTotalRecords.Text =
-                dgvReport.Rows.Count.ToString();
+                switch (cmbReportType.Text)
+                {
+                    // PATIENTS
 
-            lblReportStatus.Text =
-                $"{cmbReportType.Text} report | " +
-                $"{dtpFrom.Value:d} - {dtpTo.Value:d} | " +
-                "No connected records yet.";
+                    case "Patients":
+
+                        var patients = db.Patients
+                            .AsNoTracking()
+                            .OrderBy(p => p.PatientId)
+                            .ToList();
+
+                        foreach (var p in patients)
+                        {
+                            dgvReport.Rows.Add(
+                                p.PatientId,
+                                p.FullName,
+                                p.Age,
+                                p.Gender,
+                                p.Phone,
+                                p.Address
+                            );
+                        }
+
+                        break;
+
+
+                    // DOCTORS
+
+                    case "Doctors":
+
+                        var doctors = db.Doctors
+                            .AsNoTracking()
+                            .OrderBy(d => d.DoctorId)
+                            .ToList();
+
+                        foreach (var d in doctors)
+                        {
+                            dgvReport.Rows.Add(
+                                d.DoctorId,
+                                d.FullName,
+                                d.Specialization,
+                                d.Phone
+                            );
+                        }
+
+                        break;
+
+
+                    // APPOINTMENTS
+
+                    case "Appointments":
+
+                        var appointments = db.Appointments
+                            .AsNoTracking()
+                            .Include(a => a.Patient)
+                            .Include(a => a.Doctor)
+                            .Where(a =>
+                                a.AppointmentDate >= fromDate &&
+                                a.AppointmentDate < toDate)
+                            .OrderBy(a => a.AppointmentDate)
+                            .ToList();
+
+                        foreach (var a in appointments)
+                        {
+                            dgvReport.Rows.Add(
+                                a.AppointmentId,
+                                a.Patient.FullName,
+                                a.Doctor.FullName,
+                                a.AppointmentDate.ToString("d"),
+                                a.Status
+                            );
+                        }
+
+                        break;
+
+
+                    // MEDICAL RECORDS
+
+                    case "Medical Records":
+
+                        var records = db.MedicalRecords
+                            .AsNoTracking()
+                            .Include(m => m.Patient)
+                            .Include(m => m.Doctor)
+                            .Where(m =>
+                                m.RecordDate >= fromDate &&
+                                m.RecordDate < toDate)
+                            .OrderBy(m => m.RecordDate)
+                            .ToList();
+
+                        foreach (var m in records)
+                        {
+                            dgvReport.Rows.Add(
+                                m.MedicalRecordId,
+                                m.Patient.FullName,
+                                m.Doctor.FullName,
+                                m.Diagnosis,
+                                m.Treatment,
+                                m.RecordDate.ToString("d")
+                            );
+                        }
+
+                        break;
+
+
+                    // PAYMENTS
+
+                    case "Payments":
+
+                        var payments = db.Payments
+                            .AsNoTracking()
+                            .Include(p => p.Patient)
+                            .Where(p =>
+                                p.PaymentDate >= fromDate &&
+                                p.PaymentDate < toDate)
+                            .OrderBy(p => p.PaymentDate)
+                            .ToList();
+
+                        foreach (var p in payments)
+                        {
+                            dgvReport.Rows.Add(
+                                p.PaymentId,
+                                p.Patient.FullName,
+                                p.Amount.ToString("0.00"),
+                                p.PaymentMethod,
+                                p.PaymentDate.ToString("d"),
+                                p.Status
+                            );
+                        }
+
+                        break;
+                }
+
+                lblTotalRecords.Text =
+                    dgvReport.Rows.Count.ToString();
+
+                lblReportStatus.Text =
+                    $"{cmbReportType.Text} report | " +
+                    $"{dtpFrom.Value:d} - {dtpTo.Value:d} | " +
+                    $"{dgvReport.Rows.Count} records found.";
+
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not generate report.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+
         // EXPORT REPORT
-        private void BtnExport_Click(
-            object? sender, EventArgs e)
+
+        private void BtnExport_Click(object? sender, EventArgs e)
         {
-            if (dgvReport.Columns.Count == 0)
+            if (dgvReport.Columns.Count == 0 ||
+                dgvReport.Rows.Count == 0)
             {
-                MessageBox.Show("Generate a report first.");
+                MessageBox.Show(
+                    "Generate a report with records before exporting.");
+
                 return;
             }
 
             using SaveFileDialog dialog = new SaveFileDialog
             {
                 Filter = "CSV files (*.csv)|*.csv",
-                FileName = $"{cmbReportType.Text.Replace(" ", "_")}_Report.csv",
+                FileName =
+                    $"{cmbReportType.Text.Replace(" ", "_")}_Report.csv",
                 Title = "Export Report"
             };
 
             if (dialog.ShowDialog() != DialogResult.OK)
                 return;
 
-            StringBuilder csv = new StringBuilder();
-
-            string[] headers = dgvReport.Columns
-                .Cast<DataGridViewColumn>()
-                .Select(c => EscapeCsv(c.HeaderText))
-                .ToArray();
-
-            csv.AppendLine(string.Join(",", headers));
-
-            foreach (DataGridViewRow row in dgvReport.Rows)
+            try
             {
-                string[] cells = dgvReport.Columns
+                StringBuilder csv = new StringBuilder();
+
+                string[] headers = dgvReport.Columns
                     .Cast<DataGridViewColumn>()
-                    .Select(c => EscapeCsv(
-                        row.Cells[c.Index].Value?.ToString() ?? ""))
+                    .Select(c => EscapeCsv(c.HeaderText))
                     .ToArray();
 
-                csv.AppendLine(string.Join(",", cells));
+                csv.AppendLine(string.Join(",", headers));
+
+                foreach (DataGridViewRow row in dgvReport.Rows)
+                {
+                    string[] cells = dgvReport.Columns
+                        .Cast<DataGridViewColumn>()
+                        .Select(c => EscapeCsv(
+                            row.Cells[c.Index].Value?.ToString() ?? ""))
+                        .ToArray();
+
+                    csv.AppendLine(string.Join(",", cells));
+                }
+
+                File.WriteAllText(
+                    dialog.FileName,
+                    csv.ToString(),
+                    new UTF8Encoding(true));
+
+                MessageBox.Show(
+                    "Report exported successfully.",
+                    "Export Complete",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
             }
-
-            File.WriteAllText(
-                dialog.FileName,
-                csv.ToString(),
-                new UTF8Encoding(true));
-
-            MessageBox.Show(
-                "Report exported successfully.",
-                "Export Complete",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not export report.\n\n" + ex.Message);
+            }
         }
 
+
         // ESCAPE CSV VALUES
+
         private string EscapeCsv(string value)
         {
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
+
         // NAVIGATION
+
         private void OpenForm(Form form)
         {
             Hide();
@@ -602,8 +759,8 @@ namespace AutomatedPatientDoctorSystem.Forms
             form.Show();
         }
 
-        private void ReportsForm_Load(
-            object sender, EventArgs e)
+
+        private void ReportsForm_Load(object sender, EventArgs e)
         {
         }
     }

@@ -1,8 +1,12 @@
 ﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
+
 using AutomatedPatientDoctorSystem;
 using AutomatedPatientDoctorSystem.Controls;
+using AutomatedPatientDoctorSystem.Data;
+using AutomatedPatientDoctorSystem.Models;
 
 namespace AutomatedPatientDoctorSystem.Forms
 {
@@ -29,6 +33,7 @@ namespace AutomatedPatientDoctorSystem.Forms
         {
             InitializeComponent();
             BuildInterface();
+            LoadPatients();
         }
 
         private void BuildInterface()
@@ -77,13 +82,13 @@ namespace AutomatedPatientDoctorSystem.Forms
                 OpenForm(new AppointmentsForm());
 
             sidebarControl1.MedicalRecordsClicked += (s, e) =>
-            {
                 OpenForm(new MedicalRecordsForm());
-            };
+
             sidebarControl1.PaymentsClicked += (s, e) =>
-             OpenForm(new PaymentsForm());
+                OpenForm(new PaymentsForm());
+
             sidebarControl1.ReportsClicked += (s, e) =>
-             OpenForm(new ReportsForm());
+                OpenForm(new ReportsForm());
 
             root.Controls.Add(sidebarControl1, 0, 0);
 
@@ -321,7 +326,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(lblSearch, 0, 3);
 
-            // REUSE SEARCH BOX FROM DESIGNER
+            // SEARCH BOX
             txtSearch.Width = 320;
             txtSearch.Font = new Font("Segoe UI", 10);
             txtSearch.Location = new Point(0, 5);
@@ -351,11 +356,19 @@ namespace AutomatedPatientDoctorSystem.Forms
                 EnableHeadersVisualStyles = false,
                 Font = new Font("Segoe UI", 9)
             };
+            gridPatients.DefaultCellStyle.ForeColor = Color.Black;
+
+            gridPatients.DefaultCellStyle.SelectionForeColor = Color.White;
+
+            gridPatients.DefaultCellStyle.SelectionBackColor = Color.SteelBlue;
+
+            gridPatients.RowsDefaultCellStyle.BackColor = Color.White;
 
             gridPatients.RowTemplate.Height = 38;
 
             gridPatients.ColumnHeadersDefaultCellStyle.BackColor = darkColor;
             gridPatients.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+
             gridPatients.ColumnHeadersDefaultCellStyle.Font =
                 new Font("Segoe UI", 10, FontStyle.Bold);
 
@@ -366,9 +379,12 @@ namespace AutomatedPatientDoctorSystem.Forms
             gridPatients.Columns.Add("Phone", "Phone");
             gridPatients.Columns.Add("Address", "Address");
 
+            gridPatients.SelectionChanged += GridPatients_SelectionChanged;
+
             layout.Controls.Add(gridPatients, 0, 5);
         }
 
+        // CREATE TEXTBOX
         private TextBox CreateTextBox(int width)
         {
             return new TextBox
@@ -378,6 +394,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+        // CREATE FIELD
         private Panel CreateField(string title, Control input, int width)
         {
             Panel panel = new Panel
@@ -404,6 +421,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             return panel;
         }
 
+        // CREATE BUTTON
         private Button CreateButton(string text, int width)
         {
             return new Button
@@ -420,6 +438,48 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+        // LOAD PATIENTS FROM DATABASE
+        private void LoadPatients()
+        {
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var patients = db.Patients
+                    .AsNoTracking()
+                    .OrderBy(p => p.PatientId)
+                    .ToList();
+
+                gridPatients.Rows.Clear();
+
+                foreach (var patient in patients)
+                {
+                    gridPatients.Rows.Add(
+                        patient.PatientId,
+                        patient.FullName,
+                        patient.Age,
+                        patient.Gender,
+                        patient.Phone,
+                        patient.Address
+                    );
+                }
+
+                UpdateTotal();
+                ApplySearch();
+
+                gridPatients.ClearSelection();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not load patients from database.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        // ADD PATIENT
         private void BtnAdd_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtName.Text) ||
@@ -429,27 +489,49 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            if (!int.TryParse(txtAge.Text, out int age) || age <= 0)
+            if (!int.TryParse(txtAge.Text, out int age) ||
+                age <= 0 || age > 130)
             {
                 MessageBox.Show("Please enter a valid age.");
                 return;
             }
 
-            gridPatients.Rows.Add(
-                gridPatients.Rows.Count + 1,
-                txtName.Text,
-                age,
-                cmbGender.Text,
-                txtPhone.Text,
-                txtAddress.Text
-            );
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
 
-            UpdateTotal();
-            ClearFields();
+                Patient patient = new Patient
+                {
+                    FullName = txtName.Text.Trim(),
+                    Age = age,
+                    Gender = cmbGender.Text,
+                    Phone = txtPhone.Text.Trim(),
+                    Address = txtAddress.Text.Trim()
+                };
 
-            MessageBox.Show("Patient added successfully!");
+                db.Patients.Add(patient);
+                db.SaveChanges();
+
+                LoadPatients();
+                ClearFields();
+
+                MessageBox.Show(
+                    "Patient added successfully!",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not add patient.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+        // EDIT PATIENT
         private void BtnEdit_Click(object sender, EventArgs e)
         {
             if (gridPatients.SelectedRows.Count == 0)
@@ -459,25 +541,53 @@ namespace AutomatedPatientDoctorSystem.Forms
             }
 
             if (string.IsNullOrWhiteSpace(txtName.Text) ||
-                !int.TryParse(txtAge.Text, out int age) || age <= 0)
+                !int.TryParse(txtAge.Text, out int age) ||
+                age <= 0 || age > 130)
             {
                 MessageBox.Show("Enter valid patient information first.");
                 return;
             }
 
-            DataGridViewRow row = gridPatients.SelectedRows[0];
+            int patientId = Convert.ToInt32(
+                gridPatients.SelectedRows[0].Cells["ID"].Value);
 
-            row.Cells["Name"].Value = txtName.Text;
-            row.Cells["Age"].Value = age;
-            row.Cells["Gender"].Value = cmbGender.Text;
-            row.Cells["Phone"].Value = txtPhone.Text;
-            row.Cells["Address"].Value = txtAddress.Text;
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
 
-            MessageBox.Show("Patient updated successfully!");
+                Patient? patient = db.Patients.Find(patientId);
 
-            ClearFields();
+                if (patient == null)
+                {
+                    MessageBox.Show("Patient not found.");
+                    LoadPatients();
+                    return;
+                }
+
+                patient.FullName = txtName.Text.Trim();
+                patient.Age = age;
+                patient.Gender = cmbGender.Text;
+                patient.Phone = txtPhone.Text.Trim();
+                patient.Address = txtAddress.Text.Trim();
+
+                db.SaveChanges();
+
+                LoadPatients();
+                ClearFields();
+
+                MessageBox.Show("Patient updated successfully!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not update patient.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
+        // DELETE PATIENT
         private void BtnDelete_Click(object sender, EventArgs e)
         {
             if (gridPatients.SelectedRows.Count == 0)
@@ -492,15 +602,52 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
-            if (result == DialogResult.Yes)
-            {
-                gridPatients.Rows.Remove(
-                    gridPatients.SelectedRows[0]);
+            if (result != DialogResult.Yes)
+                return;
 
-                UpdateTotal();
+            int patientId = Convert.ToInt32(
+                gridPatients.SelectedRows[0].Cells["ID"].Value);
+
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                Patient? patient = db.Patients.Find(patientId);
+
+                if (patient == null)
+                {
+                    MessageBox.Show("Patient not found.");
+                    LoadPatients();
+                    return;
+                }
+
+                db.Patients.Remove(patient);
+                db.SaveChanges();
+
+                LoadPatients();
+                ClearFields();
+
+                MessageBox.Show("Patient deleted successfully!");
+            }
+            catch (DbUpdateException)
+            {
+                MessageBox.Show(
+                    "This patient cannot be deleted because related records exist.",
+                    "Delete Restricted",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not delete patient.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
+        // VIEW PATIENT
         private void BtnView_Click(object sender, EventArgs e)
         {
             if (gridPatients.SelectedRows.Count == 0)
@@ -526,8 +673,36 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxIcon.Information);
         }
 
+        // LOAD SELECTED PATIENT INTO FIELDS
+        private void GridPatients_SelectionChanged(object? sender, EventArgs e)
+        {
+            if (gridPatients.SelectedRows.Count == 0)
+                return;
+
+            DataGridViewRow row = gridPatients.SelectedRows[0];
+
+            txtName.Text = row.Cells["Name"].Value?.ToString() ?? "";
+            txtAge.Text = row.Cells["Age"].Value?.ToString() ?? "";
+            txtPhone.Text = row.Cells["Phone"].Value?.ToString() ?? "";
+            txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? "";
+
+            string gender = row.Cells["Gender"].Value?.ToString() ?? "";
+
+            if (cmbGender.Items.Contains(gender))
+                cmbGender.SelectedItem = gender;
+        }
+
+        // SEARCH
         private void TxtSearch_TextChanged(object sender, EventArgs e)
         {
+            ApplySearch();
+        }
+
+        private void ApplySearch()
+        {
+            if (gridPatients == null || txtSearch == null)
+                return;
+
             string search = txtSearch.Text.Trim();
 
             foreach (DataGridViewRow row in gridPatients.Rows)
@@ -544,20 +719,26 @@ namespace AutomatedPatientDoctorSystem.Forms
             }
         }
 
+        // UPDATE TOTAL
         private void UpdateTotal()
         {
             lblTotal.Text = gridPatients.Rows.Count.ToString();
         }
 
+        // CLEAR FIELDS
         private void ClearFields()
         {
             txtName.Clear();
             txtAge.Clear();
             txtPhone.Clear();
             txtAddress.Clear();
+
             cmbGender.SelectedIndex = 0;
+
+            gridPatients.ClearSelection();
         }
 
+        // NAVIGATION
         private void OpenForm(Form form)
         {
             this.Hide();
@@ -570,13 +751,24 @@ namespace AutomatedPatientDoctorSystem.Forms
             form.Show();
         }
 
-        // Existing Designer event handlers
+        // EXISTING DESIGNER EVENT HANDLERS
         private void btnAddPatient_Click(object sender, EventArgs e) { }
-        private void txtSearch_TextChanged(object sender, EventArgs e) { }
+
+        private void txtSearch_TextChanged(object sender, EventArgs e)
+        {
+            ApplySearch();
+        }
+
         private void btnDelete_Click(object sender, EventArgs e) { }
+
         private void btnEdit_Click(object sender, EventArgs e) { }
+
         private void btnViewPatient_Click(object sender, EventArgs e) { }
+
         private void sidebarControl1_Load(object sender, EventArgs e) { }
+
         private void lblSearchPatients_Click(object sender, EventArgs e) { }
+
+        private void PatientsForm_Load(object sender, EventArgs e) { }
     }
 }

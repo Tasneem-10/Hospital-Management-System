@@ -1,14 +1,18 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
 using AutomatedPatientDoctorSystem;
 using AutomatedPatientDoctorSystem.Controls;
+using AutomatedPatientDoctorSystem.Data;
+using AutomatedPatientDoctorSystem.Models;
 
 namespace AutomatedPatientDoctorSystem.Forms
 {
     public partial class PaymentsForm : Form
     {
-        private TextBox txtPatient = null!;
+        private ComboBox cmbPatient = null!;
         private TextBox txtAmount = null!;
         private ComboBox cmbMethod = null!;
         private ComboBox cmbStatus = null!;
@@ -31,6 +35,8 @@ namespace AutomatedPatientDoctorSystem.Forms
         {
             InitializeComponent();
             BuildInterface();
+            LoadPatients();
+            LoadPayments();
         }
 
         private void BuildInterface()
@@ -43,7 +49,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             MinimumSize = new Size(1050, 700);
             BackColor = backgroundColor;
 
-            // MAIN CONTAINER
             TableLayoutPanel root = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -86,6 +91,7 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             sidebar.MedicalRecordsClicked += (s, e) =>
                 OpenForm(new MedicalRecordsForm());
+
             sidebar.ReportsClicked += (s, e) =>
                 OpenForm(new ReportsForm());
 
@@ -102,7 +108,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(mainPanel, 1, 0);
 
-            // MAIN LAYOUT
             TableLayoutPanel layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -254,7 +259,13 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             formPanel.Controls.Add(fieldsPanel);
 
-            txtPatient = CreateTextBox(150);
+            cmbPatient = new ComboBox
+            {
+                Width = 150,
+                Font = new Font("Segoe UI", 9),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
             txtAmount = CreateTextBox(120);
 
             cmbMethod = new ComboBox
@@ -298,7 +309,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             fieldsPanel.Controls.Add(
-                CreateField("Patient Name", txtPatient, 165));
+                CreateField("Patient Name", cmbPatient, 165));
 
             fieldsPanel.Controls.Add(
                 CreateField("Amount", txtAmount, 135));
@@ -404,11 +415,14 @@ namespace AutomatedPatientDoctorSystem.Forms
                 new Font("Segoe UI", 10, FontStyle.Bold);
 
             dgvPayments.Columns.Add("ID", "Payment ID");
+            dgvPayments.Columns.Add("PatientId", "Patient ID");
             dgvPayments.Columns.Add("Patient", "Patient Name");
             dgvPayments.Columns.Add("Amount", "Amount");
             dgvPayments.Columns.Add("Method", "Payment Method");
             dgvPayments.Columns.Add("Date", "Payment Date");
             dgvPayments.Columns.Add("Status", "Status");
+
+            dgvPayments.Columns["PatientId"]!.Visible = false;
 
             dgvPayments.SelectionChanged +=
                 DgvPayments_SelectionChanged;
@@ -470,14 +484,73 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
         }
 
+        // LOAD PATIENTS
+        private void LoadPatients()
+        {
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var patients = db.Patients
+                    .OrderBy(p => p.FullName)
+                    .ToList();
+
+                cmbPatient.DataSource = patients;
+                cmbPatient.DisplayMember = "FullName";
+                cmbPatient.ValueMember = "PatientId";
+                cmbPatient.SelectedIndex = -1;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error loading patients:\n" + ex.Message);
+            }
+        }
+
+        // LOAD PAYMENTS
+        private void LoadPayments()
+        {
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                var payments = db.Payments
+                    .Include(p => p.Patient)
+                    .OrderByDescending(p => p.PaymentId)
+                    .ToList();
+
+                dgvPayments.Rows.Clear();
+
+                foreach (var payment in payments)
+                {
+                    dgvPayments.Rows.Add(
+                        payment.PaymentId,
+                        payment.PatientId,
+                        payment.Patient.FullName,
+                        payment.Amount.ToString("0.00"),
+                        payment.PaymentMethod,
+                        payment.PaymentDate.ToShortDateString(),
+                        payment.Status
+                    );
+                }
+
+                UpdateTotal();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error loading payments:\n" + ex.Message);
+            }
+        }
+
         // ADD PAYMENT
         private void BtnAdd_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtPatient.Text) ||
+            if (cmbPatient.SelectedValue == null ||
                 string.IsNullOrWhiteSpace(txtAmount.Text))
             {
                 MessageBox.Show(
-                    "Please enter patient name and payment amount.",
+                    "Please select a patient and enter the payment amount.",
                     "Missing Information",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -492,19 +565,32 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            dgvPayments.Rows.Add(
-                dgvPayments.Rows.Count + 1,
-                txtPatient.Text,
-                amount.ToString("0.00"),
-                cmbMethod.Text,
-                dtpDate.Value.ToShortDateString(),
-                cmbStatus.Text
-            );
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
 
-            UpdateTotal();
-            ClearFields();
+                Payment payment = new Payment
+                {
+                    PatientId = Convert.ToInt32(cmbPatient.SelectedValue),
+                    Amount = amount,
+                    PaymentMethod = cmbMethod.Text,
+                    PaymentDate = dtpDate.Value,
+                    Status = cmbStatus.Text
+                };
 
-            MessageBox.Show("Payment added successfully!");
+                db.Payments.Add(payment);
+                db.SaveChanges();
+
+                LoadPayments();
+                ClearFields();
+
+                MessageBox.Show("Payment added successfully!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error adding payment:\n" + ex.Message);
+            }
         }
 
         // EDIT PAYMENT
@@ -516,7 +602,7 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(txtPatient.Text) ||
+            if (cmbPatient.SelectedValue == null ||
                 !decimal.TryParse(txtAmount.Text, out decimal amount) ||
                 amount <= 0)
             {
@@ -524,17 +610,42 @@ namespace AutomatedPatientDoctorSystem.Forms
                 return;
             }
 
-            DataGridViewRow row = dgvPayments.SelectedRows[0];
+            try
+            {
+                int paymentId = Convert.ToInt32(
+                    dgvPayments.SelectedRows[0].Cells["ID"].Value);
 
-            row.Cells["Patient"].Value = txtPatient.Text;
-            row.Cells["Amount"].Value = amount.ToString("0.00");
-            row.Cells["Method"].Value = cmbMethod.Text;
-            row.Cells["Date"].Value = dtpDate.Value.ToShortDateString();
-            row.Cells["Status"].Value = cmbStatus.Text;
+                using MedicalDbContext db = new MedicalDbContext();
 
-            MessageBox.Show("Payment updated successfully!");
+                Payment? payment = db.Payments
+                    .FirstOrDefault(p => p.PaymentId == paymentId);
 
-            ClearFields();
+                if (payment == null)
+                {
+                    MessageBox.Show("Payment not found.");
+                    return;
+                }
+
+                payment.PatientId =
+                    Convert.ToInt32(cmbPatient.SelectedValue);
+
+                payment.Amount = amount;
+                payment.PaymentMethod = cmbMethod.Text;
+                payment.PaymentDate = dtpDate.Value;
+                payment.Status = cmbStatus.Text;
+
+                db.SaveChanges();
+
+                LoadPayments();
+                ClearFields();
+
+                MessageBox.Show("Payment updated successfully!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error updating payment:\n" + ex.Message);
+            }
         }
 
         // DELETE PAYMENT
@@ -552,13 +663,34 @@ namespace AutomatedPatientDoctorSystem.Forms
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
-            if (result == DialogResult.Yes)
-            {
-                dgvPayments.Rows.Remove(
-                    dgvPayments.SelectedRows[0]);
+            if (result != DialogResult.Yes)
+                return;
 
-                UpdateTotal();
+            try
+            {
+                int paymentId = Convert.ToInt32(
+                    dgvPayments.SelectedRows[0].Cells["ID"].Value);
+
+                using MedicalDbContext db = new MedicalDbContext();
+
+                Payment? payment = db.Payments
+                    .FirstOrDefault(p => p.PaymentId == paymentId);
+
+                if (payment != null)
+                {
+                    db.Payments.Remove(payment);
+                    db.SaveChanges();
+                }
+
+                LoadPayments();
                 ClearFields();
+
+                MessageBox.Show("Payment deleted successfully!");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error deleting payment:\n" + ex.Message);
             }
         }
 
@@ -622,8 +754,11 @@ namespace AutomatedPatientDoctorSystem.Forms
             if (row.IsNewRow)
                 return;
 
-            txtPatient.Text =
-                row.Cells["Patient"].Value?.ToString() ?? "";
+            if (row.Cells["PatientId"].Value != null)
+            {
+                cmbPatient.SelectedValue =
+                    Convert.ToInt32(row.Cells["PatientId"].Value);
+            }
 
             txtAmount.Text =
                 row.Cells["Amount"].Value?.ToString() ?? "";
@@ -650,7 +785,7 @@ namespace AutomatedPatientDoctorSystem.Forms
         // CLEAR FIELDS
         private void ClearFields()
         {
-            txtPatient.Clear();
+            cmbPatient.SelectedIndex = -1;
             txtAmount.Clear();
 
             cmbMethod.SelectedIndex = 0;
@@ -676,8 +811,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
         private void PaymentsForm_Load(object sender, EventArgs e)
         {
-
         }
-
     }
 }
