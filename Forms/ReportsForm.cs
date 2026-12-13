@@ -37,7 +37,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             BuildInterface();
         }
 
-
         // BUILD INTERFACE
 
         private void BuildInterface()
@@ -49,7 +48,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             WindowState = FormWindowState.Maximized;
             MinimumSize = new Size(1050, 700);
             BackColor = backgroundColor;
-
 
             // MAIN CONTAINER
 
@@ -73,7 +71,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                 new RowStyle(SizeType.Percent, 100));
 
             Controls.Add(root);
-
 
             // SIDEBAR
 
@@ -103,7 +100,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             root.Controls.Add(sidebar, 0, 0);
 
-
             // MAIN PANEL
 
             Panel mainPanel = new Panel
@@ -115,7 +111,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             root.Controls.Add(mainPanel, 1, 0);
-
 
             // MAIN LAYOUT
 
@@ -147,7 +142,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                 new RowStyle(SizeType.Percent, 100));
 
             mainPanel.Controls.Add(layout);
-
 
             // HEADER
 
@@ -192,7 +186,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(header, 0, 0);
 
-
             // SUMMARY CARD
 
             Panel cardContainer = new Panel
@@ -234,7 +227,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             layout.Controls.Add(cardContainer, 0, 1);
 
-
             // REPORT FILTERS
 
             Panel filterPanel = new Panel
@@ -258,7 +250,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(lblFilterTitle);
 
-
             // REPORT TYPE
 
             filterPanel.Controls.Add(
@@ -278,13 +269,14 @@ namespace AutomatedPatientDoctorSystem.Forms
                 "Doctors",
                 "Appointments",
                 "Medical Records",
-                "Payments"
+                "Payments",
+                "Appointments per Doctor",
+                "Monthly Payments"
             });
 
             cmbReportType.SelectedIndex = 0;
 
             filterPanel.Controls.Add(cmbReportType);
-
 
             // FROM DATE
 
@@ -302,7 +294,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(dtpFrom);
 
-
             // TO DATE
 
             filterPanel.Controls.Add(
@@ -318,7 +309,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             filterPanel.Controls.Add(dtpTo);
 
-
             // GENERATE BUTTON
 
             Button btnGenerate = CreateButton(
@@ -328,7 +318,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             btnGenerate.Click += BtnGenerate_Click;
 
             filterPanel.Controls.Add(btnGenerate);
-
 
             // EXPORT BUTTON
 
@@ -340,7 +329,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             btnExport.Click += BtnExport_Click;
 
             filterPanel.Controls.Add(btnExport);
-
 
             // REPORT STATUS
 
@@ -355,7 +343,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             };
 
             layout.Controls.Add(lblReportStatus, 0, 3);
-
 
             // REPORT GRID
 
@@ -396,7 +383,6 @@ namespace AutomatedPatientDoctorSystem.Forms
             ConfigureReportColumns();
         }
 
-
         // CREATE FILTER LABEL
 
         private Label CreateFilterLabel(
@@ -411,7 +397,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                 ForeColor = darkColor
             };
         }
-
 
         // CREATE BUTTON
 
@@ -429,7 +414,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                 Cursor = Cursors.Hand
             };
         }
-
 
         // CONFIGURE REPORT COLUMNS
 
@@ -490,9 +474,23 @@ namespace AutomatedPatientDoctorSystem.Forms
                     dgvReport.Columns.Add("Status", "Status");
 
                     break;
+
+                case "Appointments per Doctor":
+
+                    dgvReport.Columns.Add("DoctorName", "Doctor Name");
+                    dgvReport.Columns.Add("AppointmentsCount", "Number of Appointments");
+
+                    break;
+
+                case "Monthly Payments":
+
+                    dgvReport.Columns.Add("Year", "Year");
+                    dgvReport.Columns.Add("Month", "Month");
+                    dgvReport.Columns.Add("TotalPayments", "Total Payments");
+
+                    break;
             }
         }
-
 
         // GENERATE REPORT
 
@@ -544,7 +542,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
                         break;
 
-
                     // DOCTORS
 
                     case "Doctors":
@@ -565,7 +562,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                         }
 
                         break;
-
 
                     // APPOINTMENTS
 
@@ -593,7 +589,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                         }
 
                         break;
-
 
                     // MEDICAL RECORDS
 
@@ -623,7 +618,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
                         break;
 
-
                     // PAYMENTS
 
                     case "Payments":
@@ -650,6 +644,75 @@ namespace AutomatedPatientDoctorSystem.Forms
                         }
 
                         break;
+
+                    // AGGREGATE REPORT 1:
+                    // APPOINTMENTS PER DOCTOR
+
+                    case "Appointments per Doctor":
+
+                        var appointmentsPerDoctor = db.Appointments
+                            .AsNoTracking()
+                            .Where(a =>
+                                a.AppointmentDate >= fromDate &&
+                                a.AppointmentDate < toDate)
+                            .GroupBy(a => new
+                            {
+                                a.DoctorId,
+                                DoctorName = a.Doctor.FullName
+                            })
+                            .Select(g => new
+                            {
+                                DoctorName = g.Key.DoctorName,
+                                AppointmentsCount = g.Count()
+                            })
+                            .OrderByDescending(x => x.AppointmentsCount)
+                            .ToList();
+
+                        foreach (var item in appointmentsPerDoctor)
+                        {
+                            dgvReport.Rows.Add(
+                                item.DoctorName,
+                                item.AppointmentsCount
+                            );
+                        }
+
+                        break;
+
+                    // AGGREGATE REPORT 2:
+                    // MONTHLY PAYMENTS
+
+                    case "Monthly Payments":
+
+                        var monthlyPayments = db.Payments
+                            .AsNoTracking()
+                            .Where(p =>
+                                p.PaymentDate >= fromDate &&
+                                p.PaymentDate < toDate)
+                            .GroupBy(p => new
+                            {
+                                Year = p.PaymentDate.Year,
+                                Month = p.PaymentDate.Month
+                            })
+                            .Select(g => new
+                            {
+                                Year = g.Key.Year,
+                                Month = g.Key.Month,
+                                TotalPayments = g.Sum(p => p.Amount)
+                            })
+                            .OrderBy(x => x.Year)
+                            .ThenBy(x => x.Month)
+                            .ToList();
+
+                        foreach (var item in monthlyPayments)
+                        {
+                            dgvReport.Rows.Add(
+                                item.Year,
+                                item.Month,
+                                item.TotalPayments.ToString("0.00")
+                            );
+                        }
+
+                        break;
                 }
 
                 lblTotalRecords.Text =
@@ -659,7 +722,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                     $"{cmbReportType.Text} report | " +
                     $"{dtpFrom.Value:d} - {dtpTo.Value:d} | " +
                     $"{dgvReport.Rows.Count} records found.";
-
             }
             catch (Exception ex)
             {
@@ -670,7 +732,6 @@ namespace AutomatedPatientDoctorSystem.Forms
                     MessageBoxIcon.Error);
             }
         }
-
 
         // EXPORT REPORT
 
@@ -736,14 +797,12 @@ namespace AutomatedPatientDoctorSystem.Forms
             }
         }
 
-
         // ESCAPE CSV VALUES
 
         private string EscapeCsv(string value)
         {
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
-
 
         // NAVIGATION
 
@@ -758,7 +817,6 @@ namespace AutomatedPatientDoctorSystem.Forms
 
             form.Show();
         }
-
 
         private void ReportsForm_Load(object sender, EventArgs e)
         {
