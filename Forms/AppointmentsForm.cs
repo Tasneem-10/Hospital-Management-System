@@ -20,6 +20,7 @@ namespace AutomatedPatientDoctorSystem.Forms
         private ComboBox cmbStatus;
 
         private TextBox txtSearch;
+        private CheckBox chkUpcomingOnly;
 
         private DateTimePicker dtpDate;
         private DateTimePicker dtpTime;
@@ -150,7 +151,7 @@ namespace AutomatedPatientDoctorSystem.Forms
                 new RowStyle(SizeType.Absolute, 35));
 
             layout.RowStyles.Add(
-                new RowStyle(SizeType.Absolute, 45));
+                new RowStyle(SizeType.Absolute, 65));
 
             layout.RowStyles.Add(
                 new RowStyle(SizeType.Percent, 100));
@@ -334,7 +335,9 @@ namespace AutomatedPatientDoctorSystem.Forms
             {
                 "Scheduled",
                 "Completed",
-                "Cancelled"
+                "Cancelled",
+                "Pending"
+
             });
 
             cmbStatus.SelectedIndex = 0;
@@ -367,6 +370,10 @@ namespace AutomatedPatientDoctorSystem.Forms
             Button btnAdd = CreateButton("Add Appointment", 155);
             btnAdd.Click += BtnAdd_Click;
 
+            Button btnEdit = CreateButton("Edit Appointment", 155);
+            btnEdit.BackColor = Color.DarkOrange;
+            btnEdit.Click += BtnEdit_Click;
+
             Button btnClear = CreateButton("Clear", 95);
             btnClear.BackColor = Color.Gray;
             btnClear.Click += (s, e) => ClearFields();
@@ -376,6 +383,7 @@ namespace AutomatedPatientDoctorSystem.Forms
             btnDelete.Click += BtnDelete_Click;
 
             buttonsPanel.Controls.Add(btnAdd);
+            buttonsPanel.Controls.Add(btnEdit);
             buttonsPanel.Controls.Add(btnClear);
             buttonsPanel.Controls.Add(btnDelete);
 
@@ -395,22 +403,43 @@ namespace AutomatedPatientDoctorSystem.Forms
             layout.Controls.Add(lblSearch, 0, 3);
 
 
-            // SEARCH BOX
+            // SEARCH BOX AND FILTERS
             Panel searchPanel = new Panel
             {
                 Dock = DockStyle.Fill
             };
 
+            GroupBox searchGroup = new GroupBox
+            {
+                Text = "Search & Filters",
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = darkColor
+            };
+
             txtSearch = new TextBox
             {
-                Width = 320,
+                Width = 300,
                 Font = new Font("Segoe UI", 10),
-                Location = new Point(0, 5)
+                Location = new Point(10, 25)
             };
 
             txtSearch.TextChanged += TxtSearch_TextChanged;
 
-            searchPanel.Controls.Add(txtSearch);
+            chkUpcomingOnly = new CheckBox
+            {
+                Text = "Upcoming Appointments Only",
+                AutoSize = true,
+                Location = new Point(325, 27),
+                Font = new Font("Segoe UI", 9),
+                ForeColor = darkColor
+            };
+
+            chkUpcomingOnly.CheckedChanged += (s, e) => ApplySearch();
+
+            searchGroup.Controls.Add(txtSearch);
+            searchGroup.Controls.Add(chkUpcomingOnly);
+            searchPanel.Controls.Add(searchGroup);
 
             layout.Controls.Add(searchPanel, 0, 4);
 
@@ -684,6 +713,80 @@ namespace AutomatedPatientDoctorSystem.Forms
         }
 
 
+        // EDIT APPOINTMENT
+        private void BtnEdit_Click(object sender, EventArgs e)
+        {
+            if (dgvAppointments.SelectedRows.Count == 0)
+            {
+                MessageBox.Show(
+                    "Please select an appointment to edit.",
+                    "No Selection",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (cmbPatient.SelectedValue == null ||
+                cmbDoctor.SelectedValue == null ||
+                cmbStatus.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please complete all appointment fields.");
+                return;
+            }
+
+            int appointmentId = Convert.ToInt32(
+                dgvAppointments.SelectedRows[0].Cells["ID"].Value);
+
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to update this appointment?",
+                "Confirm Update",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes)
+                return;
+
+            try
+            {
+                using MedicalDbContext db = new MedicalDbContext();
+
+                Appointment? appointment = db.Appointments.Find(appointmentId);
+
+                if (appointment == null)
+                {
+                    MessageBox.Show("Appointment not found.");
+                    LoadAppointments();
+                    return;
+                }
+
+                appointment.PatientId = Convert.ToInt32(cmbPatient.SelectedValue);
+                appointment.DoctorId = Convert.ToInt32(cmbDoctor.SelectedValue);
+                appointment.AppointmentDate = dtpDate.Value.Date;
+                appointment.AppointmentTime = dtpTime.Value.TimeOfDay;
+                appointment.Status = cmbStatus.Text;
+
+                db.SaveChanges();
+
+                LoadAppointments();
+                ClearFields();
+
+                MessageBox.Show(
+                    "Appointment updated successfully!",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Could not update appointment.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+
         // DELETE APPOINTMENT
         private void BtnDelete_Click(object sender, EventArgs e)
         {
@@ -771,11 +874,22 @@ namespace AutomatedPatientDoctorSystem.Forms
                 string date =
                     row.Cells["Date"].Value?.ToString() ?? "";
 
-                row.Visible =
+                bool matchesSearch =
                     patient.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     doctor.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     status.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     date.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+                bool isUpcoming =
+                    DateTime.TryParse(date, out DateTime appointmentDate) &&
+                    appointmentDate.Date >= DateTime.Today;
+
+                bool matchesUpcomingFilter =
+                    chkUpcomingOnly == null ||
+                    !chkUpcomingOnly.Checked ||
+                    isUpcoming;
+
+                row.Visible = matchesSearch && matchesUpcomingFilter;
             }
         }
 
